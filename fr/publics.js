@@ -6,7 +6,7 @@
   const C = dash.colors;
   const num = P.isNum;
   const K = () => { const r = P.rows('px_chiffres'); return r && r[0]; };
-  const ql = (s) => (s ? `T${Math.ceil(+s.slice(5, 7) / 3)} ${s.slice(0, 4)}` : '—');
+  const ql = (s) => (s ? `Q${Math.ceil(+s.slice(5, 7) / 3)} ${s.slice(0, 4)}` : '—');
   const fail = (el, id, msg) => { if (P.status(id) === 'error') { el.textContent = msg; return true; } return false; };
   const legend = (name, items) => dash.draw(name, (el) => {
     el.replaceChildren();
@@ -15,26 +15,26 @@
   const pts = (r, f, dateF) => r.map((d) => [P.parse(dateF(d)), num(d[f]) ? +d[f] : null]);
 
   // ------------------------------------------------------------ décote implicite
-  legend('lg-px-decote', [['Rachats', C[0]], ['Émissions', C[1]]]);
+  legend('lg-px-decote', [['Buybacks', C[0]], ['Issuance', C[1]]]);
   dash.draw('ch-px-decote', (el) => {
-    if (fail(el, 'px_decote', 'Échec du chargement.')) return;
+    if (fail(el, 'px_decote', 'Failed to load.')) return;
     const r = (P.rows('px_decote') || []).filter((d) => d.trimestre >= '2022-01-01');
     if (!r.length) { el.textContent = '—'; return; }
     window.pcmLines(el, [
       // un trimestre à une seule observation est trop bruité pour une médiane : point non tracé
-      { name: 'Rachats', color: C[0], points: pts(r, 'rachat_med', (d) => d.trimestre).map((p, i) => (r[i].n_rachat >= 2 ? p : [p[0], null])) },
-      { name: 'Émissions', color: C[1], points: pts(r, 'emission_med', (d) => d.trimestre).map((p, i) => (r[i].n_emission >= 2 ? p : [p[0], null])) },
-    ], { fmt: P.f0, fmtTip: P.f1, unit: '% de la NAV', zero: true, markers: true, dateLabel: (i) => `${ql(r[i].trimestre)} · ${r[i].n_rachat} rachat(s), ${r[i].n_emission} émission(s)` });
+      { name: 'Buybacks', color: C[0], points: pts(r, 'rachat_med', (d) => d.trimestre).map((p, i) => (r[i].n_rachat >= 2 ? p : [p[0], null])) },
+      { name: 'Issuance', color: C[1], points: pts(r, 'emission_med', (d) => d.trimestre).map((p, i) => (r[i].n_emission >= 2 ? p : [p[0], null])) },
+    ], { fmt: P.f0, fmtTip: P.f1, unit: '% of NAV', zero: true, markers: true, dateLabel: (i) => `${ql(r[i].trimestre)} · ${r[i].n_rachat} buyback(s), ${r[i].n_emission} issuance(s)` });
   });
   dash.draw('px-decote-note', (el) => {
     const k = K(); if (!k || !num(k.dec_rachat_med)) { el.textContent = '—'; return; }
     const rows = P.rows('px_decote') || [];
     const last = rows.find((d) => d.trimestre === k.dec_dernier_trimestre);
-    let t = `${ql(k.dec_trimestre)} : ${k.dec_n_rachat} BDC cotées ont racheté leurs actions à ${P.f1(-k.dec_rachat_med)} % sous leur NAV, en médiane`;
-    t += num(k.dec_emission_med) ? ` ; ${k.dec_n_emission} en ont émis à ${P.f1(k.dec_emission_med)} % au-dessus.` : '.';
-    if (last && k.dec_dernier_trimestre > k.dec_trimestre) t += ` ${ql(k.dec_dernier_trimestre)} en cours de dépôt : ${last.n_rachat} rachat(s) et ${last.n_emission} émission(s) déclarés à ce jour.`;
-    t += ' Limite : seules les BDC qui rachètent ou émettent apparaissent, et elles rachètent surtout quand la décote est forte. Source : SEC EDGAR, 10-Q et 10-K.';
-    if (num(k.val_dec_ecart_abs_med)) t += ` Contrôle interne : écart médian de ${P.f1(k.val_dec_ecart_abs_med)} pt avec la décote calculée sur les cours du même trimestre (${k.val_dec_n} observations), biais ${P.s1(k.val_dec_biais_med)} pt.`;
+    let t = `${ql(k.dec_trimestre)}: ${k.dec_n_rachat} listed BDCs bought back their shares at a median ${P.f1(-k.dec_rachat_med)}% below NAV`;
+    t += num(k.dec_emission_med) ? `; ${k.dec_n_emission} issued shares at ${P.f1(k.dec_emission_med)}% above.` : '.';
+    if (last && k.dec_dernier_trimestre > k.dec_trimestre) t += ` ${ql(k.dec_dernier_trimestre)} filings in progress: ${last.n_rachat} buyback(s) and ${last.n_emission} issuance(s) reported to date.`;
+    t += ' Limitation: only BDCs that buy back or issue shares appear, and they buy back mostly when the discount is wide. Source: SEC EDGAR, 10-Q and 10-K.';
+    if (num(k.val_dec_ecart_abs_med)) t += ` Internal check: median gap of ${P.f1(k.val_dec_ecart_abs_med)} pt with the discount computed from prices in the same quarter (${k.val_dec_n} observations), bias ${P.s1(k.val_dec_biais_med)} pt.`;
     el.textContent = t;
   });
 
@@ -43,57 +43,57 @@
   dash.draw('t-px-dec-d', (el) => {
     const k = K(); el.replaceChildren(); if (!k || !num(k.dec_rachat_med)) { el.textContent = '—'; return; }
     const s = document.createElement('span'); s.className = 'pcm-warn'; s.textContent = `${ql(k.dec_trimestre)}, ${k.dec_n_rachat} BDC`;
-    el.append(s, ` · dernier dépôt le ${P.date(k.dec_depot)}`);
+    el.append(s, ` · latest filing on ${P.date(k.dec_depot)}`);
   });
 
   // ------------------------------------------------------------ stress de crédit
   dash.draw('ch-px-ofr', (el) => {
-    if (fail(el, 'px_stress', 'Échec du chargement.')) return;
+    if (fail(el, 'px_stress', 'Failed to load.')) return;
     const r = (P.rows('px_stress') || []).filter((d) => d.date >= '2019-01-01');
     if (!r.length) { el.textContent = '—'; return; }
-    window.pcmLines(el, [{ name: 'Crédit (OFR)', color: C[0], points: pts(r, 'credit', (d) => d.date) }],
+    window.pcmLines(el, [{ name: 'Credit (OFR)', color: C[0], points: pts(r, 'credit', (d) => d.date) }],
       { fmt: P.f0, fmtTip: P.f2, unit: '', zero: true, h: 170 });
   });
-  legend('lg-px-gz', [['Spread GZ', C[0]], ['Excess bond premium', C[1]]]);
+  legend('lg-px-gz', [['GZ spread', C[0]], ['Excess bond premium', C[1]]]);
   dash.draw('ch-px-gz', (el) => {
-    if (fail(el, 'px_gz', 'Échec du chargement.')) return;
+    if (fail(el, 'px_gz', 'Failed to load.')) return;
     const r = (P.rows('px_gz') || []).filter((d) => d.mois >= '2019-01');
     if (!r.length) { el.textContent = '—'; return; }
     window.pcmLines(el, [
-      { name: 'Spread GZ', color: C[0], points: pts(r, 'gz', (d) => `${d.mois}-01`) },
+      { name: 'GZ spread', color: C[0], points: pts(r, 'gz', (d) => `${d.mois}-01`) },
       { name: 'Excess bond premium', color: C[1], points: pts(r, 'ebp', (d) => `${d.mois}-01`) },
-    ], { fmt: P.f0, fmtTip: P.f2, unit: '%', zero: true, h: 170, dateLabel: (i) => r[i].mois.split('-').reverse().join('/') });
+    ], { fmt: P.f0, fmtTip: P.f2, unit: '%', zero: true, h: 170, dateLabel: (i) => P.month(r[i].mois) });
   });
   dash.draw('px-stress-note', (el) => {
     const k = K(); if (!k || !num(k.fsi_credit)) { el.textContent = '—'; return; }
-    let t = `Au ${P.date(k.fsi_date)}, composante crédit de l'OFR : ${P.f2(k.fsi_credit)}`;
-    if (num(k.fsi_credit_3m)) t += ` (${P.s2(k.fsi_credit_3m)} sur 3 mois)`;
-    if (num(k.fsi_credit_rang)) t += `, plus bas que ${P.f0(100 - k.fsi_credit_rang)} % des jours depuis 2000`;
-    t += `. Spread GZ ${P.f2(k.gz)} % et excess bond premium ${P.f2(k.ebp)} % en ${k.gz_mois.split('-').reverse().join('/')}.`;
-    t += " Ce sont des mesures de régime de stress, pas un spread high yield en points de base. Sources : Office of Financial Research ; Board of Governors of the Federal Reserve System (Gilchrist et Zakrajšek).";
-    if (num(k.val_fsi_corr)) t += ` Contrôle interne : corrélation avec le spread HY ICE BofA de ${P.f2(k.val_fsi_corr)} (OFR, hebdomadaire) et ${P.f2(k.val_gz_corr)} (GZ, mensuel).`;
+    let t = `As of ${P.date(k.fsi_date)}, OFR credit component: ${P.f2(k.fsi_credit)}`;
+    if (num(k.fsi_credit_3m)) t += ` (${P.s2(k.fsi_credit_3m)} over 3 months)`;
+    if (num(k.fsi_credit_rang)) t += `, lower than on ${P.f0(100 - k.fsi_credit_rang)}% of days since 2000`;
+    t += `. GZ spread ${P.f2(k.gz)}% and excess bond premium ${P.f2(k.ebp)}% in ${P.month(k.gz_mois)}.`;
+    t += ' These are measures of the stress regime, not a high yield spread in basis points. Sources: Office of Financial Research; Board of Governors of the Federal Reserve System (Gilchrist and Zakrajšek).';
+    if (num(k.val_fsi_corr)) t += ` Internal check: correlation with the ICE BofA HY spread of ${P.f2(k.val_fsi_corr)} (OFR, weekly) and ${P.f2(k.val_gz_corr)} (GZ, monthly).`;
     el.textContent = t;
   });
 
   // ------------------------------------------------------------ longs encombrés aux prix 13F
-  legend('lg-px-13f', [['Panier long encombré', C[0]], ['S&P 500 (SPDR)', C[1]]]);
+  legend('lg-px-13f', [['Crowded long basket', C[0]], ['S&P 500 (SPDR)', C[1]]]);
   dash.draw('ch-px-13f', (el) => {
-    if (fail(el, 'px_13f', 'Échec du chargement.')) return;
+    if (fail(el, 'px_13f', 'Failed to load.')) return;
     const r = P.rows('px_13f') || [];
-    if (!r.length) { el.textContent = 'Indisponible.'; return; }
+    if (!r.length) { el.textContent = 'Unavailable.'; return; }
     const base = { fin: r[0].debut, indice: 100, indice_spy: 100 };
     const s = [base, ...r];
     window.pcmLines(el, [
-      { name: 'Panier', color: C[0], points: pts(s, 'indice', (d) => d.fin) },
+      { name: 'Basket', color: C[0], points: pts(s, 'indice', (d) => d.fin) },
       { name: 'S&P 500', color: C[1], points: pts(s, 'indice_spy', (d) => d.fin) },
     ], { fmt: P.f0, fmtTip: P.f1, unit: '', ref: 100, markers: true,
-      dateLabel: (i) => (i === 0 ? `${ql(s[0].fin)} · base 100` : `${ql(s[i].fin)} · écart du trimestre ${P.s1(s[i].ecart)} pts`) });
+      dateLabel: (i) => (i === 0 ? `${ql(s[0].fin)} · base 100` : `${ql(s[i].fin)} · quarter gap ${P.s1(s[i].ecart)} pts`) });
   });
   dash.draw('px-13f-note', (el) => {
     const k = K(); if (!k || !num(k.p13_ecart)) { el.textContent = '—'; return; }
-    let t = `Dernier trimestre connu, ${ql(k.p13_debut)} → ${ql(k.p13_fin)} (publié le ${P.date(k.p13_connu_le)}) : panier ${P.s1(k.p13_retour)} %, S&P 500 ${P.s1(k.p13_spy)} %, soit ${P.s1(k.p13_ecart)} pts ; ${P.s1(k.p13_ecart_4t)} pts sur quatre trimestres.`;
-    t += " Rendements de prix, hors dividendes et scissions ; un écart très négatif sur un trimestre est le signe, a posteriori, d'un désendettement. Source : SEC EDGAR, 13F-HR.";
-    if (num(k.val_13f_corr)) t += ` Contrôle interne : corrélation de ${P.f2(k.val_13f_corr)} avec le même panier valorisé aux cours de marché, écart médian ${P.f1(k.val_13f_ecart_abs_med)} pt par trimestre.`;
+    let t = `Latest known quarter, ${ql(k.p13_debut)} → ${ql(k.p13_fin)} (published on ${P.date(k.p13_connu_le)}): basket ${P.s1(k.p13_retour)}%, S&P 500 ${P.s1(k.p13_spy)}%, i.e. ${P.s1(k.p13_ecart)} pts; ${P.s1(k.p13_ecart_4t)} pts over four quarters.`;
+    t += ' Price returns, excluding dividends and spin-offs; a very negative gap over a quarter is, with hindsight, the sign of deleveraging. Source: SEC EDGAR, 13F-HR.';
+    if (num(k.val_13f_corr)) t += ` Internal check: correlation of ${P.f2(k.val_13f_corr)} with the same basket valued at market prices, median gap ${P.f1(k.val_13f_ecart_abs_med)} pt per quarter.`;
     el.textContent = t;
   });
 })();

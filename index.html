@@ -7,14 +7,14 @@
 <title>Moniteur des actifs non cotés et alternatifs</title>
 <link rel="stylesheet" href="site.css">
 <script src="vendor/d3.v7.9.0.min.js"></script>
-<script>window.__SITE = {"variant": "public", "datasets": ["bdc_nc", "hf_chiffres", "hf_futures", "hf_levier", "hf_liquidite", "hf_shorts_detenteurs", "hf_shorts_fr", "hf_shorts_serie", "hf_signaux", "hf_strategies", "hf_stress", "kpi", "pe_chiffres", "pe_continuation", "pe_flux", "pe_flux_cal", "pe_flux_f", "pe_levees", "pe_rachats_d", "pe_rachats_f", "pe_rachats_q", "pe_signaux", "pe_structure", "pe_taille", "pik_med", "rachats_d", "rachats_f", "rachats_q", "re_chiffres", "re_episode", "re_flux", "re_flux_f", "re_rachats_q", "re_reits", "re_signaux", "signaux", "val_bdc", "val_ecarts", "val_resume", "wc_chiffres", "wc_risques", "wc_trimestres", "wc_vehicules"], "prune": true, "remove": ["#tab-sc", "#panel-sc", "#tab-jr", "#panel-jr", "[data-draw=\"lede\"]", "[data-draw=\"k-date\"]"]};</script>
+<script>window.__SITE = {"variant": "public", "datasets": ["bdc_nc", "hf_chiffres", "hf_futures", "hf_levier", "hf_liquidite", "hf_shorts_detenteurs", "hf_shorts_fr", "hf_shorts_serie", "hf_signaux", "hf_strategies", "hf_stress", "kpi", "pe_chiffres", "pe_continuation", "pe_flux", "pe_flux_cal", "pe_flux_f", "pe_levees", "pe_rachats_d", "pe_rachats_f", "pe_rachats_q", "pe_signaux", "pe_structure", "pe_taille", "pik_med", "px_13f", "px_chiffres", "px_decote", "px_decote_bdc", "px_gz", "px_stress", "rachats_d", "rachats_f", "rachats_q", "re_chiffres", "re_episode", "re_flux", "re_flux_f", "re_rachats_q", "re_reits", "re_signaux", "signaux", "val_bdc", "val_ecarts", "val_resume", "wc_chiffres", "wc_risques", "wc_trimestres", "wc_vehicules"], "prune": true, "remove": ["#tab-sc", "#panel-sc", "#tab-jr", "#panel-jr", "[data-draw=\"lede\"]", "[data-draw=\"k-date\"]"]};</script>
 <script src="shim.js"></script>
 </head>
 <body class="site-locked">
 <div class="site-gate" id="site-gate" role="dialog" aria-modal="true" aria-labelledby="site-gate-title">
   <div class="site-gate-box">
     <h2 id="site-gate-title">Accès réservé aux investisseurs professionnels</h2>
-    <p>Cette version n&#x27;utilise que des sources réglementaires ouvertes (SEC, OFR, CFTC, AMF). Elle s&#x27;adresse aux investisseurs professionnels et qualifiés.</p>
+    <p>Cette version n&#x27;utilise que des sources publiques ouvertes (SEC, OFR, Réserve fédérale, CFTC, AMF). Elle s&#x27;adresse aux investisseurs professionnels et qualifiés.</p>
     <p>Ce site présente des indicateurs calculés automatiquement à partir de documents publics. Ce n'est ni un conseil en investissement, ni une recommandation, ni une offre. Lisez l'<a href="avertissement.html" target="_blank" rel="noopener">avertissement complet</a> avant d'entrer.</p>
     <label><input type="checkbox" id="site-gate-pro"> <span>Je déclare être un client professionnel au sens de la directive MiFID II (annexe II), un investisseur qualifié au sens du règlement (UE) 2017/1129, ou de statut équivalent dans ma juridiction (par exemple « accredited investor » aux États-Unis), et consulter ce site pour mon propre compte ou celui de mon organisation.</span></label>
     <label><input type="checkbox" id="site-gate-lu"> <span>J'ai lu et j'accepte l'avertissement : le contenu est fourni à titre d'information, sans garantie, et ne constitue pas une recommandation d'investissement.</span></label>
@@ -26,7 +26,7 @@
   </div>
 </div>
 <header class="site-bar">
-  <span><b>Moniteur des actifs non cotés et alternatifs</b> · <span class="site-badge ">Version publique · sources réglementaires uniquement</span></span>
+  <span><b>Moniteur des actifs non cotés et alternatifs</b> · <span class="site-badge ">Version publique · sources publiques uniquement</span></span>
   <span>Données du passage du 11/12/2026</span>
   <nav><a href="#sources">Sources</a><a href="avertissement.html">Avertissement</a></nav>
 </header>
@@ -196,6 +196,22 @@
         <h3>Spreads high yield et CCC</h3>
         <p class="pcm-sub">OAS ICE BofA, en %, hebdomadaire.</p>
         <div class="pcm-chart" data-draw="ch-spreads" data-source="spreads" role="img" aria-label="Courbes des spreads high yield et CCC depuis janvier 2024"></div>
+      </div>
+      <div class="pcm-card" id="carte-px-decote">
+        <h3>Décote implicite des rachats d'actions</h3>
+        <p class="pcm-sub">Proxy public, trimestriel. Prix moyen des actions rachetées ou émises par les BDC cotées / NAV de fin de trimestre − 1, en %, médiane des trimestres à 2 BDC ou plus.</p>
+        <div class="pcm-legend" data-draw="lg-px-decote"></div>
+        <div class="pcm-chart" data-draw="ch-px-decote" data-source="px_decote" role="img" aria-label="Courbes de la décote implicite des rachats et de la prime des émissions d'actions des BDC cotées, par trimestre"></div>
+        <p class="pcm-note" data-draw="px-decote-note" data-source="px_chiffres">—</p>
+      </div>
+      <div class="pcm-card" id="carte-px-stress">
+        <h3>Stress de crédit</h3>
+        <p class="pcm-sub">Proxy public. Composante crédit de l'indice de stress de l'OFR, hebdomadaire (0 = niveau moyen).</p>
+        <div class="pcm-chart" data-draw="ch-px-ofr" data-source="px_stress" role="img" aria-label="Courbe de la composante crédit de l'indice de stress de l'OFR depuis 2019"></div>
+        <p class="pcm-sub">Spread GZ et excess bond premium de la Réserve fédérale, en %, mensuel.</p>
+        <div class="pcm-legend" data-draw="lg-px-gz"></div>
+        <div class="pcm-chart" data-draw="ch-px-gz" data-source="px_gz" role="img" aria-label="Courbes du spread GZ et de l'excess bond premium depuis 2019"></div>
+        <p class="pcm-note" data-draw="px-stress-note" data-source="px_chiffres">—</p>
       </div>
       <div class="pcm-card" id="carte-rachats-q">
         <h3>Rachats demandés aux fonds non cotés</h3>
@@ -527,6 +543,13 @@
         <h3>Longs encombrés moins shorts encombrés</h3>
         <p class="pcm-sub">Indice base 100 en 2019, quotidien. Long : actions les plus détenues par les hedge funds (13F). Short : actions les plus shortées (FINRA). Une baisse marque un désendettement.</p>
         <div class="pcm-chart" data-draw="ch-hf-ls" data-source="hf_desendettement" role="img" aria-label="Courbe de l'indice long encombré moins short encombré depuis 2019"></div>
+      </div>
+      <div class="pcm-card" id="carte-px-13f">
+        <h3>Longs encombrés aux prix déclarés 13F</h3>
+        <p class="pcm-sub">Proxy public, trimestriel. Panier des 50 longs encombrés, du trimestre de sa composition au suivant, et S&amp;P 500, valorisés aux prix des 13F (valeur ÷ actions). Base 100 en 2019.</p>
+        <div class="pcm-legend" data-draw="lg-px-13f"></div>
+        <div class="pcm-chart" data-draw="ch-px-13f" data-source="px_13f" role="img" aria-label="Courbes du panier long encombré et du S&amp;P 500 aux prix 13F depuis 2019"></div>
+        <p class="pcm-note" data-draw="px-13f-note" data-source="px_chiffres">—</p>
       </div>
       <div class="pcm-card" id="carte-hf-z">
         <h3>Vitesse du désendettement</h3>
@@ -3040,12 +3063,13 @@
 </script>
 
 <script src="lexique.js"></script>
+<script src="publics.js"></script>
 
 </main>
 <footer class="site-foot">
   <section id="sources">
     <h2>Sources des données</h2>
-    <p>Cette version n&#x27;utilise que des sources réglementaires ouvertes. Les données de marché sous licence (cours, spreads de crédit) et les analyses qui en dépendent sont réservées à une version interne.</p>
+    <p>Cette version n&#x27;utilise que des sources publiques ouvertes. Les données de marché sous licence (cours, spreads de crédit) et les analyses qui en dépendent sont réservées à une version interne ; des proxies publics, signalés comme tels, en tiennent lieu.</p>
     <table class="site-sources">
       <thead><tr><th>Jeu de données</th><th>Source et calcul</th><th>Lignes</th></tr></thead>
       <tbody><tr><td>bdc_nc</td><td>EDGAR XBRL et liste des dépôts (SC TO-I)</td><td>18</td></tr>
@@ -3073,6 +3097,12 @@
 <tr><td>pe_structure</td><td>Statistiques Form PF de la SEC, fonds de private equity, chiffres de fin d&#x27;année</td><td>13</td></tr>
 <tr><td>pe_taille</td><td>Actif net total des fonds evergreen suivis (N-PORT), par trimestre</td><td>29</td></tr>
 <tr><td>pik_med</td><td>PIK / revenus d&#x27;intérêts, 10-Q XBRL, médiane des BDC cotées</td><td>13</td></tr>
+<tr><td>px_13f</td><td>SEC EDGAR, 13F-HR : panier des 50 longs les plus encombrés, valorisé aux prix déclarés (30 trimestres)</td><td>30</td></tr>
+<tr><td>px_chiffres</td><td>Synthèse des proxies publics</td><td>1</td></tr>
+<tr><td>px_decote</td><td>SEC EDGAR, faits XBRL des 10-Q/10-K : 80 observations, 15 BDC cotées, depuis 2019</td><td>20</td></tr>
+<tr><td>px_decote_bdc</td><td>SEC EDGAR, faits XBRL : rachats et émissions d&#x27;actions des 4 derniers trimestres</td><td>22</td></tr>
+<tr><td>px_gz</td><td>Réserve fédérale (Board of Governors), spread GZ et excess bond premium, mensuel</td><td>322</td></tr>
+<tr><td>px_stress</td><td>Office of Financial Research, OFR Financial Stress Index (quotidien, dernière valeur de chaque semaine)</td><td>1041</td></tr>
 <tr><td>rachats_d</td><td>Avenants finaux SC TO-I/A (EDGAR), texte extrait par tenders.py</td><td>150</td></tr>
 <tr><td>rachats_f</td><td>Dernier avenant final SC TO-I/A de chaque fonds (EDGAR)</td><td>16</td></tr>
 <tr><td>rachats_q</td><td>Avenants finaux SC TO-I/A (EDGAR) ; montants = actions × NAV par action du dépôt ou du 10-Q</td><td>11</td></tr>

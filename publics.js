@@ -38,6 +38,14 @@
     el.textContent = t;
   });
 
+  // tuile : la date du trimestre et du dernier dépôt est mise en avant, le chiffre a plusieurs mois de retard
+  dash.draw('t-px-dec', (el) => { const k = K(); el.textContent = k && num(k.dec_rachat_med) ? P.f1(+k.dec_rachat_med) : '—'; });
+  dash.draw('t-px-dec-d', (el) => {
+    const k = K(); el.replaceChildren(); if (!k || !num(k.dec_rachat_med)) { el.textContent = '—'; return; }
+    const s = document.createElement('span'); s.className = 'pcm-warn'; s.textContent = `${ql(k.dec_trimestre)}, ${k.dec_n_rachat} BDC`;
+    el.append(s, ` · dernier dépôt le ${P.date(k.dec_depot)}`);
+  });
+
   // ------------------------------------------------------------ stress de crédit
   dash.draw('ch-px-ofr', (el) => {
     if (fail(el, 'px_stress', 'Échec du chargement.')) return;

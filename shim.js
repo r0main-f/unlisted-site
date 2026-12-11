@@ -35,7 +35,7 @@
   const load = (id) => {
     store[id] = { status: 'loading', data: [] };
     pending += 1;
-    fetch(`data/${id}.json`, { cache: 'no-cache' })
+    fetch(`${S.dataBase || ''}data/${id}.json`, { cache: 'no-cache' })
       .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then((j) => { store[id] = { status: 'ok', data: j.rows, meta: j }; })
       .catch((e) => { store[id] = { status: 'error', data: [], message: String(e) }; })

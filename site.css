@@ -43,3 +43,7 @@ body.site-locked .site-main, body.site-locked .site-foot { filter: blur(6px); po
 .site-gate-actions button.primary { background: var(--color-fg); color: #fff; border-color: var(--color-fg); }
 .site-gate-actions button:disabled { opacity: .45; cursor: not-allowed; }
 .site-gate-refus { color: var(--color-bad); }
+
+.site-langs { display: inline-flex; gap: 6px; margin-right: 14px; }
+.site-langs a { text-decoration: none; opacity: .7; }
+.site-langs a[aria-current] { opacity: 1; font-weight: 600; text-decoration: underline; }

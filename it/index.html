@@ -27,7 +27,7 @@
 </div>
 <header class="site-bar">
   <span><b>Unlisted and Alternative Assets Monitor</b> · <span class="site-badge ">Public version · public sources only</span></span>
-  <span>Data from the 11 Dec 2026 run</span>
+  <span>Data from the 12 Dec 2026 run</span>
   <nav><span class="site-langs" translate="no"><a href="../" hreflang="en" lang="en">EN</a><a href="../fr/" hreflang="fr" lang="fr">FR</a><a href="../de/" hreflang="de" lang="de">DE</a><a href="../es/" hreflang="es" lang="es">ES</a><a href="../it/" hreflang="it" lang="it" aria-current="page">IT</a></span><a href="#sources">Sources</a><a href="avertissement.html">Disclaimer</a></nav>
 </header>
 <main class="site-main">
@@ -1702,8 +1702,8 @@
 <script>
 (() => {
   const loc = d3.formatLocale({ decimal: '.', thousands: ',', grouping: [3], currency: ['$', ''], minus: '−' });
-  const f1 = loc.format('.1f'), f2 = loc.format('.2f'), f0 = loc.format('.0f'), n0 = loc.format(',.0f');
-  const s1 = loc.format('+.1f'), s2 = loc.format('+.2f'), s0 = loc.format('+.0f');
+  const f1 = loc.format(',.1f'), f2 = loc.format(',.2f'), f0 = loc.format(',.0f'), n0 = loc.format(',.0f');
+  const s1 = loc.format('+,.1f'), s2 = loc.format('+,.2f'), s0 = loc.format('+,.0f');
   const en = d3.utcFormat('%-d %b %Y');
   const isNum = (v) => v !== null && v !== undefined && v !== '' && !Number.isNaN(+v);
   // montants (LANGUE.md) : '$8.4bn', '−$1.2bn', '$1.1tn', '$500m' ; s = nombre déjà formaté
@@ -2309,7 +2309,7 @@
     if (num(k.ls_r5)) t += `Hedge funds' crowded positions ${k.ls_r5 < 0 ? 'lost' : 'gained'} ${P.f1(Math.abs(k.ls_r5))}% in 5 sessions (${P.f1(k.ls_z5)} standard deviations). `;
     if (num(k.basis_short_md)) t += `The basis trade carries $${P.n0(k.basis_short_md)}bn of Treasuries sold forward, ${P.s0(k.basis_var52)}% year on year. `;
     if (num(k.levier_multi)) t += `Multi-strategy funds are at ${P.f1(k.levier_multi)}x their net assets and the 10 largest funds at ${P.f1(k.levier_top10)}x (${q(k.formpf_date)}). `;
-    if (num(k.amf_positions)) t += `${k.amf_positions} short positions are disclosed on French equities, versus ${k.amf_positions_1a} a year ago.`;
+    if (num(k.amf_positions)) t += `${P.n0(k.amf_positions)} short positions are disclosed on French equities, versus ${P.n0(k.amf_positions_1a)} a year ago.`;
     el.textContent = t;
   });
   dash.draw('hf-dates', (el) => {
@@ -2331,7 +2331,7 @@
   sub('t-hf-multi-d', (el, k) => { span(el, `${P.f1(k.levier_multi_1a)}x a year earlier`, k.levier_multi > k.levier_multi_1a ? 'pcm-bad' : ''); span(el, ` · relative value ${P.f1(k.levier_rv)}x · ${q(k.formpf_date)}`); });
   sub('t-hf-top10-d', (el, k) => { span(el, `${P.f1(k.levier_top10_1a)}x a year earlier · $${P.n0(k.gav_md)}bn of gross assets for the sector`); });
   sub('t-hf-fin-d', (el, k) => { span(el, `median since 2013: ${P.f1(k.financement_7j_med)}% · investors: ${P.f1(k.investisseurs_7j)}% · portfolio: ${P.f1(k.portefeuille_7j)}%`); });
-  sub('t-hf-amf-d', (el, k) => { span(el, `${k.amf_positions_1a} a year ago`, k.amf_positions > k.amf_positions_1a ? 'pcm-warn' : ''); span(el, ` · ${k.amf_detenteurs} funds across ${k.amf_emetteurs} companies`); });
+  sub('t-hf-amf-d', (el, k) => { span(el, `${P.n0(k.amf_positions_1a)} a year ago`, k.amf_positions > k.amf_positions_1a ? 'pcm-warn' : ''); span(el, ` · ${k.amf_detenteurs} funds across ${k.amf_emetteurs} companies`); });
 
   const list = (name, type, empty) => dash.draw(name, (el) => {
     el.replaceChildren();
@@ -2456,7 +2456,7 @@
     if (num(k.decote_med)) t += `Listed private equity trades ${P.f0(-k.decote_med)}% below its published NAVs (${P.s1(k.decote_3m)} pts over 3 months). `;
     if (num(k.ev_demande_md)) t += `Evergreen funds received ${P.bn(k.ev_demande_md)} of redemption requests in ${tq(k.ev_trimestre)}; ${k.ev_prorata} of ${k.ev_fonds} funds prorated, leaving ${P.bn(k.ev_non_servi_md, P.f2)} pending. `;
     if (num(k.fx_sousc_md)) t += `Their subscriptions fell to ${P.bn(k.fx_sousc_md)} in ${tq(k.fx_trimestre)} (${P.s0(k.fx_sousc_var_1a)}% year on year). `;
-    if (num(k.fd_nouveaux)) t += `${k.fd_nouveaux} new private equity funds were filed in 3 months (${P.s0(k.fd_var)}% year on year). `;
+    if (num(k.fd_nouveaux)) t += `${P.n0(k.fd_nouveaux)} new private equity funds were filed in 3 months (${P.s0(k.fd_var)}% year on year). `;
     if (num(k.pf_de_neg)) t += `At end-${k.pf_annee}, ${P.f1(k.pf_de_neg)}% of portfolio company assets had negative equity.`;
     el.textContent = t;
   });
@@ -2477,7 +2477,7 @@
   sub('t-pe-decote-d', (el, k) => { span(el, `${P.s1(k.decote_3m)} pts`, k.decote_3m < 0 ? 'pcm-bad' : 'pcm-good'); span(el, ` over 3 months · median since 2010: ${P.f0(k.decote_med_hist)}%`); });
   sub('t-pe-demande-d', (el, k) => { span(el, `${k.ev_prorata} of ${k.ev_fonds} funds prorating`, k.ev_prorata > 0 ? 'pcm-bad' : ''); span(el, ` · ${tq(k.ev_trimestre)}`); });
   sub('t-pe-nonservi-d', (el, k) => { span(el, `${P.f0(k.ev_servi_pct)}% of requests met, in dollars · ${P.bn(k.ev_taille_md)} of net assets tracked`); });
-  sub('t-pe-levees-d', (el, k) => { span(el, `${P.s0(k.fd_var)}%`, k.fd_var <= -20 ? 'pcm-bad' : ''); span(el, ` over one year (${k.fd_nouveaux_1a}) · venture: ${k.fd_vc} versus ${k.fd_vc_1a}`); });
+  sub('t-pe-levees-d', (el, k) => { span(el, `${P.s0(k.fd_var)}%`, k.fd_var <= -20 ? 'pcm-bad' : ''); span(el, ` over one year (${P.n0(k.fd_nouveaux_1a)}) · venture: ${P.n0(k.fd_vc)} versus ${P.n0(k.fd_vc_1a)}`); });
   sub('t-pe-neg-d', (el, k) => { span(el, `end-${k.pf_annee} · PIK: ${P.f1(k.pf_pik)}% of borrowings · debt/equity ≥ 2: ${P.f0(k.pf_de_2)}% of assets`); });
   text('t-pe-sousc', 'fx_sousc_md', P.f2);
   text('t-pe-sens', 'sens_attente', P.s1);
@@ -2956,7 +2956,7 @@
 
   dash.draw('jr-lede', (el) => {
     const k = K(); if (!k) { el.textContent = '—'; return; }
-    let t = `Log opened on ${P.date(k.ouverture)}: ${k.previsions} forecasts issued across ${k.regles_actives} rules, `;
+    let t = `Log opened on ${P.date(k.ouverture)}: ${P.n0(k.previsions)} forecasts issued across ${k.regles_actives} rules, `;
     t += k.evaluees ? `${k.evaluees} matured, of which ${k.verifiees} confirmed. ` : 'none matured yet. ';
     if (k.prochaine_echeance) t += `Next maturity on ${P.date(k.prochaine_echeance)} (${k.prochaine_entite}, rule “${k.prochaine_regle}”). `;
     t += `${k.signaux_ouverts} signals shown right now, ${k.signaux_30j} appeared and ${k.disparus_30j} disappeared over 30 days. `;
@@ -2965,7 +2965,7 @@
   });
   dash.draw('jr-dates', (el) => {
     const k = K(); if (!k) { el.textContent = '—'; return; }
-    el.textContent = `Log as of ${P.date(k.date)}: ${k.lignes} rows, hash chain ${k.chaine_ok ? 'verified' : 'BROKEN'} (latest hash ${String(k.empreinte).slice(0, 16)}…). Forecasts and signals are frozen as of the day they were issued; detailed tables are in the appendix.`;
+    el.textContent = `Log as of ${P.date(k.date)}: ${P.n0(k.lignes)} rows, hash chain ${k.chaine_ok ? 'verified' : 'BROKEN'} (latest hash ${String(k.empreinte).slice(0, 16)}…). Forecasts and signals are frozen as of the day they were issued; detailed tables are in the appendix.`;
   });
 
   const text = (name, field, fmt) => dash.draw(name, (el) => { const k = K(); el.textContent = k && k[field] !== null && k[field] !== undefined ? fmt(k[field]) : '—'; });
@@ -2985,7 +2985,7 @@
     const ev = r.filter((p) => p.statut === 'vérifiée' || p.statut === 'démentie');
     span(el, ev.length ? `since the log opened: ${ev.filter((p) => p.statut === 'vérifiée').length} confirmed out of ${ev.length}` : 'no outcome since the log opened');
   });
-  sub('t-jr-chaine-d', (el, k) => span(el, `${k.lignes} rows · ${String(k.empreinte).slice(0, 12)}…`, k.chaine_ok ? '' : 'pcm-bad'));
+  sub('t-jr-chaine-d', (el, k) => span(el, `${P.n0(k.lignes)} rows · ${String(k.empreinte).slice(0, 12)}…`, k.chaine_ok ? '' : 'pcm-bad'));
 
   dash.draw('ch-jr-taux', (el) => {
     if (fail(el, 'jr_regles', 'Failed to load.')) return;
@@ -3105,7 +3105,7 @@
 <tr><td>pe_flux_cal</td><td>Fund-quarter observations Jun 2021 to Sep 2025; event: tender offer request &gt; 5% of net assets within 12 months</td><td>4</td></tr>
 <tr><td>pe_flux_f</td><td>Latest N-PORT of each fund; rolling 4 quarters compared with the previous 4</td><td>14</td></tr>
 <tr><td>pe_levees</td><td>Form D: first filings (excluding amendments) by private equity and venture funds, by filing month</td><td>131</td></tr>
-<tr><td>pe_rachats_d</td><td>All tender offers read since 2016</td><td>204</td></tr>
+<tr><td>pe_rachats_d</td><td>All tender offers read since 2016</td><td>205</td></tr>
 <tr><td>pe_rachats_f</td><td>Latest tender offer of each fund</td><td>15</td></tr>
 <tr><td>pe_rachats_q</td><td>Final SC TO-I/A amendments of private equity evergreen funds, aggregated by quarter of expiry</td><td>45</td></tr>
 <tr><td>pe_signaux</td><td>pe_analytics.py rules applied to listed trusts, tender offers, Form D, Form PF and prices</td><td>4</td></tr>

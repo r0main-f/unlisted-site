@@ -42,7 +42,7 @@
       .finally(() => { pending -= 1; all(); });
   };
   window.dash = {
-    colors: ['#3b6fd8', '#e08a2c', '#2a9d6f', '#b4479b', '#7a6f5a', '#5b8f9e', '#a35d3d', '#6b6bb5'],
+    colors: ['#1b2b40', '#a8895a', '#5b8299', '#6f7d5c', '#7a5a78', '#9a958c', '#3f6f6a', '#c4a77a'],   // même palette que le look du dashboard
     data(id) {
       if (!allowed.has(id)) return { status: 'missing', data: [] };
       if (!store[id]) load(id);

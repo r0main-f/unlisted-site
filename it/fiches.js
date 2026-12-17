@@ -5,9 +5,9 @@
   const C = dash.colors;
   const num = (v) => P.isNum(v);
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const LIQ = { 'Pro rata': 'pcm-bad', Limited: 'pcm-bad', 'Paying in full': '', 'Interval fund': '', Listed: '' };
+  const LIQ = { 'Pro rata': 'pcm-bad', Limited: 'pcm-bad', 'Paying in full': '', 'Interval fund': '', 'Tender fund': '', Listed: '' };
   // fonds d'intervalle : résultat lu dans les rapports semestriels, daté ; ou pourquoi il manque
-  const INFO = { not_disclosed: 'results of repurchase offers not published by the fund', repurchased_only: 'the fund publishes shares bought back, not requests' };
+  const INFO = { not_disclosed: 'results of repurchase offers not published by the fund', repurchased_only: 'the fund publishes shares bought back, not requests', prorated_unknown: 'requests exceeded the shares bought back; the share paid is not published' };
   const paid = (f) => !num(f.servi_pct) ? (INFO[f.rachat_info] || 'of shares')
     : f.rachat_date ? `of shares; ${P.f0(f.servi_pct)}% of requests paid, offer of ${P.date(f.rachat_date)}` : `of shares; ${P.f0(f.servi_pct)}% of requests paid`;
   const LEVEL = { high: ['High', 'pcm-bad'], moderate: ['Moderate', 'pcm-warn'] };
@@ -33,7 +33,7 @@
     requestAnimationFrame(() => window.pcmLines(g, series, { markers: true, h: 200, ...opts }));
   };
 
-  const sheet = (f, hist) => {
+  const sheet = (f, hist, F) => {
     const box = mk('div', '');
     const head = mk('div', 'pcm-card');
     head.append(mk('h3', '', f.vehicule));
@@ -57,6 +57,7 @@
     else if (num(f.fv_cost)) tiles.append(tile('Portfolio fair value', `${P.f1(f.fv_cost)}%`, 'of cost', f.fv_cost <= 97 ? 'pcm-warn' : null));
     else if (num(f.nav_sommet)) tiles.append(tile('NAV per share', `${P.s1(f.nav_sommet)}%`, 'from its peak', f.nav_sommet <= -10 ? 'pcm-warn' : null));
     box.append(tiles);
+    if (window.pcmCadre) box.append(window.pcmCadre(f, F));   // grille des six dimensions (portefeuille.js)
 
     const fc = mk('div', 'pcm-card'); fc.style.marginTop = 'var(--cds-gap-md)';
     fc.append(mk('h3', '', 'Findings'));
@@ -131,7 +132,7 @@
       fs.value = sel || '';
       out.replaceChildren();
       const f = F.find((x) => x.cik === sel);
-      if (f && L.length) out.append(sheet(f, H)); else out.append(mk('p', 'pcm-note', 'No fund matches.'));
+      if (f && L.length) out.append(sheet(f, H, F)); else out.append(mk('p', 'pcm-note', 'No fund matches.'));
       tb.replaceChildren();
       L.forEach((d) => {
         const tr = tb.insertRow(); tr.tabIndex = 0; tr.style.cursor = 'pointer';

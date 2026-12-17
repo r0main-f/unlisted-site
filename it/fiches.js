@@ -5,7 +5,11 @@
   const C = dash.colors;
   const num = (v) => P.isNum(v);
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const LIQ = { 'Pro rata': 'pcm-bad', Limited: 'pcm-bad', 'Paying in full': '', 'Interval fund': '' };
+  const LIQ = { 'Pro rata': 'pcm-bad', Limited: 'pcm-bad', 'Paying in full': '', 'Interval fund': '', Listed: '' };
+  // fonds d'intervalle : résultat lu dans les rapports semestriels, daté ; ou pourquoi il manque
+  const INFO = { not_disclosed: 'results of repurchase offers not published by the fund', repurchased_only: 'the fund publishes shares bought back, not requests' };
+  const paid = (f) => !num(f.servi_pct) ? (INFO[f.rachat_info] || 'of shares')
+    : f.rachat_date ? `of shares; ${P.f0(f.servi_pct)}% of requests paid, offer of ${P.date(f.rachat_date)}` : `of shares; ${P.f0(f.servi_pct)}% of requests paid`;
   const LEVEL = { high: ['High', 'pcm-bad'], moderate: ['Moderate', 'pcm-warn'] };
   let sel = null, q = '', cls = '';
 
@@ -43,7 +47,7 @@
     const tiles = mk('div', 'pcm-tiles'); tiles.style.marginTop = 'var(--cds-gap-md)';
     tiles.append(tile('Redemptions', f.statut_liquidite, f.prorata_4t ? `paid pro rata in ${f.prorata_4t} of the last 4 rounds` : null, LIQ[f.statut_liquidite]));
     tiles.append(tile('Last redemption requests', num(f.demande_pct) ? `${P.f1(f.demande_pct)}%` : '—',
-      num(f.servi_pct) ? `of shares; ${P.f0(f.servi_pct)}% of requests paid` : 'of shares', num(f.demande_pct) && f.demande_pct > 5 ? 'pcm-warn' : null));
+      paid(f), num(f.demande_pct) && f.demande_pct > 5 ? 'pcm-warn' : null));
     tiles.append(tile('Requests left unpaid', num(f.non_servi_md) ? `$${P.f2(f.non_servi_md)}bn` : '—',
       num(f.file_trimestres) ? `about ${P.f1(f.file_trimestres)} quarters to clear at the current pace` : null));
     tiles.append(tile('Net flows, last four quarters', num(f.net_4t_pct) ? `${P.s1(f.net_4t_pct)}%` : '—',

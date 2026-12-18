@@ -1,7 +1,7 @@
 // Fonds importés par l'utilisateur (hedge funds, fonds fermés, autres) : lecture d'un tableau de rendements, de NAV ou de flux,
 // track-record calculé comme dans wc_perf.py, conditions de rachat saisies à la main.
 // Tout reste dans le navigateur (localStorage) : aucun appel réseau dans ce fichier.
-// Expose window.pcmOwn : { fiches, perf, series, version, ui, lire } ; repris par portefeuille.js, performance.js et liquidation.js.
+// Expose window.pcmOwn : { fiches, perf, series, version, ui, lire, fonds, regle } ; repris par portefeuille.js, performance.js et liquidation.js.
 (() => {
   const P = window.pcm;
   const KEY = 'pcm-own-funds-v1';
@@ -108,8 +108,13 @@
         Object.entries(parQ).forEach(([k, v]) => { if (!mensuel || v.length === 3) s[k] = 100 * (v.reduce((a, x) => a * (1 + x.v * f / 100), 1) - 1); });
       }
       const c = contigu(s); if (!Object.keys(c).length) throw new Refus('No complete quarter in this column:', nom);
+      let m = null;   // rendements mensuels des mêmes trimestres, gardés pour les tests qui demandent plus de points
+      if (mensuel) {
+        const V = {}; X.forEach((x) => { V[x.o.a * 12 + x.o.m - 1] = x.v; }); m = {};
+        Object.keys(V).forEach((k) => { const i = +k, a = V[i - 1], r = unite === 'nav' ? (a ? 100 * (V[i] / a - 1) : null) : V[i] * (unite === 'dec' ? 100 : 1), mo = i % 12 + 1, an = Math.floor(i / 12); if (r !== null && c[`${an}-T${Math.ceil(mo / 3)}`] !== undefined) m[`${an}-${String(mo).padStart(2, '0')}`] = r; });
+      }
       const petits = unite === 'pct' && Math.max(...X.map((x) => Math.abs(x.v))) < 0.2;
-      return { nom, genre: unite === 'nav' ? 'nav' : 'returns', s: c, alerte: petits ? 'Every return is below 0.2%, check that the file is not in decimals. Column:' : null };
+      return { nom, genre: unite === 'nav' ? 'nav' : 'returns', s: c, m, alerte: petits ? 'Every return is below 0.2%, check that the file is not in decimals. Column:' : null };
     });
   };
 
@@ -201,7 +206,7 @@
       let N; try { N = lire(ta.value, unite); } catch (e) { if (!(e instanceof Refus)) throw e; msg.append(note(e.message, 'pcm-bad', e.detail), note('Nothing was imported.')); return; }
       N.forEach((x) => {
         const id = `own:${x.nom.toLowerCase()}`, old = L.find((f) => f.id === id), f = old || { id, nom: x.nom, classe: unite === 'flux' ? 'Private equity' : 'Hedge funds', freq: unite === 'flux' ? '0' : '' };
-        f.genre = x.genre; f.s = x.s; f.k = x.k || null; f.montant = x.montant ?? null;
+        f.genre = x.genre; f.s = x.s; f.m = x.m || null; f.k = x.k || null; f.montant = x.montant ?? null;
         if (!old) L.push(f);
         if (x.alerte) msg.append(note(x.alerte, 'pcm-warn', x.nom));
       });
@@ -245,5 +250,6 @@
     return box;
   };
 
-  window.pcmOwn = { fiches, perf: () => calc().map(([id, x]) => [id, x.o]), series: () => calc().map(([id, x]) => [id, x.m]), version: () => V, ui, lire };
+  window.pcmOwn = { fiches, perf: () => calc().map(([id, x]) => [id, x.o]), series: () => calc().map(([id, x]) => [id, x.m]), version: () => V, ui, lire,
+    fonds: () => L, regle: (id, c, v) => { const f = L.find((x) => x.id === id); if (f) { f[c] = v; save(); } } };
 })();

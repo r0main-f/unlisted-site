@@ -99,7 +99,7 @@
     return box;
   };
 
-  dash.draw('fi-page', (el) => {
+  const draw = (el) => {
     if (P.status('wc_fiches') === 'error') { el.textContent = 'Failed to load.'; return; }
     const F = P.rows('wc_fiches'), H = P.rows('wc_fiches_hist') || [];
     if (!F || !F.length) { el.textContent = '—'; return; }
@@ -150,5 +150,6 @@
     cs.addEventListener('change', () => { cls = cs.value; render(); });
     fs.addEventListener('change', () => { sel = fs.value; render(); });
     render();
-  });
+  };
+  dash.draw('fi-page', draw);
 })();

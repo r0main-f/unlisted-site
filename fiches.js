@@ -58,6 +58,7 @@
     else if (num(f.nav_sommet)) tiles.append(tile('NAV per share', `${P.s1(f.nav_sommet)}%`, 'from its peak', f.nav_sommet <= -10 ? 'pcm-warn' : null));
     box.append(tiles);
     if (window.pcmCadre) box.append(window.pcmCadre(f, F));   // grille des six dimensions (portefeuille.js)
+    if (window.pcmPerf) box.append(window.pcmPerf.fiche(f, F));      // track-record et levier (performance.js)
 
     const fc = mk('div', 'pcm-card'); fc.style.marginTop = 'var(--cds-gap-md)';
     fc.append(mk('h3', '', 'Findings'));

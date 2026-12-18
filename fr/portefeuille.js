@@ -145,7 +145,7 @@
     const byCik = new Map(F.map((f) => [String(f.cik), f]));
     el.replaceChildren();
     el.append(mk('p', 'pcm-lede', `Read a portfolio of the ${F.length} evergreen vehicles covered here: where the money is, how fast it can come back, `
-      + 'and how the holdings score on the six dimensions of the analysis framework. Positions stay in this browser; nothing is sent.'));
+      + 'what drives its return and its risk, how much debt it carries, and how the holdings score on the analysis framework. Positions stay in this browser; nothing is sent.'));
 
     // saisie
     const ed = mk('div', 'pcm-card');
@@ -229,6 +229,9 @@
         { name: 'Stress', color: C[2], points: qs.map((q, i) => [qEnd(q), str.pts[i]]) }],
         { fmt: P.f0, unit: '%', ref: 100, markers: true, zero: true, h: 220, dateLabel: (i) => P.date(qs[i]) }));
 
+      // contributions à la performance et au risque, levier (performance.js)
+      if (window.pcmPerf) out.append(window.pcmPerf.portefeuille(rows, tot, { share: (f) => share(f, null), cur, str, D, render }));
+
       // grille des dimensions
       const gc = mk('div', 'pcm-card'); gc.style.marginTop = 'var(--cds-gap-md)';
       gc.append(mk('h3', '', 'Holdings on the analysis framework'), mk('p', 'pcm-sub', 'Level of each holding on each dimension. Last row: share of the portfolio rated High.'));
@@ -308,6 +311,7 @@
     ].forEach((t) => ul.append(mk('li', '', t)));
     c.append(ul);
     p('Liquidity ladder: each quarter the holder tenders everything that is left; a vehicle pays the share of requests it paid at its latest round, or all of it if it pays in full. The holder’s own request is assumed too small to change that share: check it against the size of the vehicle for large positions. Results of interval funds come from half-yearly reports and can be several months old.');
+    if (window.pcmPerf) window.pcmPerf.methode(p);
     p('Sources: SEC filings only (10-Q and 10-K XBRL, N-PORT, N-CSR, SC TO-I/A, 424B3). This page is a reading aid for professional investors, not investment advice.');
     return c;
   };

@@ -26,9 +26,12 @@
       one(el);
     });
   };
+  // Rien n'est dessiné avant la fin du chargement des scripts : un dessin peut avoir besoin d'un script placé après le sien.
+  let pret = document.readyState !== 'loading';
+  if (!pret) document.addEventListener('DOMContentLoaded', () => { pret = true; all(); });
   let queued = false;
   const all = () => {
-    if (queued) return;
+    if (queued || !pret) return;
     queued = true;
     setTimeout(() => { queued = false; Object.keys(fns).forEach(run); if (pending === 0) document.dispatchEvent(new Event('site:ready')); }, 0);
   };
@@ -48,7 +51,7 @@
       if (!store[id]) load(id);
       return store[id];
     },
-    draw(name, fn) { if (fn) fns[name] = fn; run(name); },
+    draw(name, fn) { if (fn) fns[name] = fn; if (pret) run(name); },
     _pending: () => pending,
   };
   S.datasets.forEach((id) => { if (!store[id]) load(id); });

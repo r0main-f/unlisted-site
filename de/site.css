@@ -9,7 +9,7 @@
   --cds-chart-status-critical: #9e2b2b; --cds-chart-status-good: #1e6b48;
   --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 18px; --cds-font-size-title: 28px;
   --cds-font-weight-medium: 600;
-  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-xl: 28px;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
   --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-radius: 2px;
 }
 * { box-sizing: border-box; }
@@ -24,7 +24,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .site-foot { max-width: 1240px; margin: 40px auto 0; padding: 20px; border-top: 1px solid var(--color-border-line); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
 .site-foot h2 { font-size: var(--cds-font-size-heading); color: var(--color-fg); }
 .site-sources { width: 100%; border-collapse: collapse; }
-.site-sources td, .site-sources th { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); }
+.site-sources td, .site-sources th { overflow-wrap: anywhere; text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); }
 .site-sources th { font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); }
 .site-legal { max-width: 52em; }
 .site-legal h3 { font-size: var(--cds-font-size-body); margin: 1.2em 0 .3em; color: var(--color-fg); }

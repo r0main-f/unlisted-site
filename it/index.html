@@ -39,6 +39,7 @@
 .pcm h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
 .pcm h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
 .pcm-lede { margin: var(--cds-gap-sm) 0 0; max-width: 62em; }
+.pcm-lede + .pcm-card, .pcm-card + .pcm-note, .pcm-tiles + .pcm-note { margin-top: var(--cds-gap-md); }
 .pcm-sub, .pcm-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
 .pcm-section-title { display: flex; align-items: baseline; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
 .pcm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--cds-gap-md); }
@@ -83,7 +84,7 @@
 .pcm-annex > details > summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); padding: var(--cds-pad-md) var(--cds-pad-lg); }
 .pcm-annex > details > .pcm-annex-body { padding: 0 var(--cds-pad-lg) var(--cds-pad-lg); }
 .pcm-annex ul { padding-left: 1.2em; margin: 0; } .pcm-annex li { margin: 4px 0; }
-.pcm-tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); margin-top: var(--cds-gap-md); }
+.pcm-tabs { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); margin-top: var(--cds-gap-md); }
 .pcm-tabs button { font: inherit; font-size: var(--cds-font-size-body); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 8px 12px; color: var(--color-fg-muted); cursor: pointer; }
 .pcm-tabs button[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
 .pcm-tabs button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -97,7 +98,7 @@
 @media (max-width: 640px) { .lx-dl { grid-template-columns: 1fr; } .lx-dl dd { margin-bottom: var(--cds-gap-sm); } }
 .pcm-panel[data-off]:not(.pcm-on), .pcm-panel.pcm-off { height: 0; overflow: hidden; visibility: hidden; margin-top: calc(-1 * var(--cds-gap-xl)); }
 .sc-head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; justify-content: space-between; margin-bottom: var(--cds-gap-xs); }
-.sc-ctl { display: grid; grid-template-columns: minmax(140px, 230px) minmax(120px, 1fr) 64px; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: center; margin-bottom: var(--cds-gap-md); font-size: var(--cds-font-size-caption); }
+.sc-ctl { display: grid; grid-template-columns: minmax(100px, 230px) minmax(110px, 1fr) 64px; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: center; margin-bottom: var(--cds-gap-md); font-size: var(--cds-font-size-caption); }
 .sc-ctl input[type="range"] { width: 100%; accent-color: var(--color-fg); }
 .sc-ctl output { font-variant-numeric: tabular-nums; text-align: right; }
 </style>
@@ -1888,12 +1889,17 @@
     if (!rows.length) { el.textContent = '—'; return; }
     const W = el.clientWidth || 320, bh = 16, gap = 6;
     const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', el.getAttribute('aria-label') || '');
-    const probe = svg.append('g'); let ml = 0;
-    rows.forEach((d) => { ml = Math.max(ml, probe.append('text').style('font-size', '11px').text(o.label(d)).node().getComputedTextLength()); });
+    const probe = svg.append('g');
+    // marges mesurées sur le texte traduit
+    const T = (s) => (window.__i18n && window.__i18n.translate(String(s))) || String(s);
+    const tw = (s) => probe.append('text').style('font-size', '11px').text(T(s)).node().getComputedTextLength();
+    const ml = d3.max(rows, (d) => tw(o.label(d))), mn = d3.max(rows, (d) => (o.value(d) < 0 ? tw(o.valueLabel(d)) + 8 : 0));
+    const mr = Math.max(o.mr || 44, Math.ceil(d3.max(rows, (d) => (o.value(d) < 0 ? 0 : tw(o.valueLabel(d))))) + 6);
     // largeur étroite : noms tronqués, 120 px de barres au moins
-    const maxL = Math.max(60, W - (o.mr || 44) - 130);
+    const maxL = Math.max(60, W - mr - 130);
     const fit = (t) => {
       if (ml <= maxL) return t;
+      t = T(t);
       const n = probe.append('text').style('font-size', '11px').text(t);
       let s = t;
       while (s.length > 4 && n.node().getComputedTextLength() > maxL) { s = s.slice(0, -1); n.text(`${s.trimEnd()}…`); }
@@ -1902,12 +1908,12 @@
     };
     const labels = rows.map((d) => fit(String(o.label(d))));
     probe.remove();
-    const m = { t: o.refLabel ? 16 : 4, r: o.mr || 44, b: 22, l: Math.ceil(Math.min(ml, maxL)) + 10 };
+    const m = { t: o.refLabel ? 16 : 4, r: mr, b: 22, l: Math.ceil(Math.min(ml, maxL)) + 10 };
     const H = m.t + m.b + rows.length * (bh + gap);
     svg.attr('width', W).attr('height', H);
     const vals = rows.map(o.value);
     const lo = Math.min(0, d3.min(vals)), hi = Math.max(0, d3.max(vals), o.ref ?? 0);
-    const x = d3.scaleLinear().domain([lo, hi]).nice().range([m.l + (lo < 0 ? 36 : 0), W - m.r]);
+    const x = d3.scaleLinear().domain([lo, hi]).nice().range([m.l + (lo < 0 ? Math.max(36, mn) : 0), W - m.r]);
     const y = (i) => m.t + i * (bh + gap);
     svg.append('g').attr('class', 'pcm-gridline').attr('transform', `translate(0,${H - m.b})`)
       .call(d3.axisBottom(x).ticks(Math.max(3, Math.floor((W - m.l - m.r) / 60))).tickFormat(o.fmtAxis || P.f0).tickSize(-(H - m.t - m.b)));
@@ -2634,7 +2640,7 @@
     const r = r0.filter((d) => num(d.demande_pct)).sort((a, b) => b.demande_pct - a.demande_pct);
     const pro = (d) => num(d.servi_pct) && d.servi_pct < 99.5;
     window.pcmHBars(el, r, {
-      label: (d) => d.fonds, value: (d) => +d.demande_pct, mr: 96, fmtAxis: P.f0,
+      label: (d) => d.fonds, value: (d) => +d.demande_pct, mr: 130, fmtAxis: P.f0,
       color: (d) => (pro(d) ? 'var(--cds-chart-status-critical)' : C[0]),
       valueLabel: (d) => `${P.f1(d.demande_pct)}%${pro(d) ? ` · met ${P.f0(d.servi_pct)}%` : ''}`,
       ref: 5, refLabel: '5% cap',
@@ -3092,11 +3098,11 @@
 
 
 
-<script src="fiches.js"></script>
-<script src="portefeuille.js"></script>
 <script src="performance.js"></script>
 <script src="importes.js"></script>
 <script src="liquidation.js"></script>
+<script src="portefeuille.js"></script>
+<script src="fiches.js"></script>
 <script src="synthese.js"></script>
 <script src="lexique.js"></script>
 <script src="publics.js"></script>

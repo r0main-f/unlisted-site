@@ -192,7 +192,7 @@
     const render = () => {
       out.replaceChildren();
       const rows = pos.map((p) => ({ ...p, f: byCik.get(String(p.cik)) })).filter((r) => r.f);
-      if (!rows.length) { out.append(mk('p', 'pcm-note', 'No positions yet: add a fund above, paste a list, or load the example.')); return; }
+      if (!rows.length) { const n = mk('p', 'pcm-note', 'No positions yet: add a fund above, paste a list, or load the example.'); n.style.marginTop = 'var(--cds-gap-md)'; out.append(n); return; }
       const tot = rows.reduce((a, r) => a + r.montant, 0);
       const w = (pred) => 100 * rows.filter(pred).reduce((a, r) => a + r.montant, 0) / tot;
       const D = +sel.value;

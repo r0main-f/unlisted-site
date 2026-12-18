@@ -1890,7 +1890,7 @@
     const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', el.getAttribute('aria-label') || '');
     const probe = svg.append('g'); let ml = 0;
     rows.forEach((d) => { ml = Math.max(ml, probe.append('text').style('font-size', '11px').text(o.label(d)).node().getComputedTextLength()); });
-    // en largeur étroite, les noms longs sont tronqués pour garder au moins 120 px de barres
+    // largeur étroite : noms tronqués, 120 px de barres au moins
     const maxL = Math.max(60, W - (o.mr || 44) - 130);
     const fit = (t) => {
       if (ml <= maxL) return t;
@@ -2038,7 +2038,7 @@
     });
   });
 
-  // une seule teinte, du plus clair au plus foncé : le score est une intensité
+  // une seule teinte : le score est une intensité
   const RC = ['var(--cds-chart-axis)', 'color-mix(in srgb, var(--cds-chart-status-critical) 35%, var(--color-panel))',
     'color-mix(in srgb, var(--cds-chart-status-critical) 65%, var(--color-panel))', 'var(--cds-chart-status-critical)'];
   ['lg-r0', 'lg-r1', 'lg-r2', 'lg-r3'].forEach((n, i) => dash.draw(n, (el) => { el.style.background = RC[i]; }));
@@ -2111,7 +2111,7 @@
     });
   });
 
-  // Les graphiques des annexes se dessinent à l'ouverture (largeur nulle tant qu'elles sont fermées).
+  // Les graphiques des annexes se dessinent à l'ouverture (largeur nulle avant).
   [['annexe-valorisations', 'ch-valbdc'], ['annexe-pik', 'ch-pik']].forEach(([id, name]) => {
     const d = document.getElementById(id); if (d) d.addEventListener('toggle', () => { if (d.open) dash.draw(name); });
   });
@@ -2962,7 +2962,7 @@
   const MOIS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const mois = (m) => (m ? `${MOIS[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}` : '—');
   const pc = (v) => (num(v) ? `${P.f0(v)}%` : '—');
-  // le registre garde ses codes français (ajout seul, LANGUE.md) : libellés anglais à l'affichage
+  // registre en codes français (LANGUE.md), libellés anglais
   const STATUT = { 'en cours': 'open', 'vérifiée': 'confirmed', 'démentie': 'refuted', 'non évaluable': 'not assessable' };
   const st = (v) => STATUT[v] || v;
 
@@ -3093,6 +3093,8 @@
 <script src="fiches.js"></script>
 <script src="portefeuille.js"></script>
 <script src="performance.js"></script>
+<script src="importes.js"></script>
+<script src="liquidation.js"></script>
 <script src="synthese.js"></script>
 <script src="lexique.js"></script>
 <script src="publics.js"></script>

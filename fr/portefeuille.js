@@ -54,31 +54,18 @@
   const save = (L) => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { /* stockage indisponible : positions gardées pour la session */ } };
   let pos = load();
 
-  // ------------------------------------------------------------------ modèle de liquidité
-  // Part servie par trimestre si le porteur demande tout ce qui lui reste : rythme actuel (dernière part servie publiée),
+  // ------------------------------------------------------------------ modèle de liquidité (liquidation.js)
+  // Part cumulée remboursée si le porteur demande tout ce qui lui reste : rythme actuel (dernière part servie publiée),
   // ou scénario où chaque véhicule plafonne à 5 % des parts par trimestre face à des demandes de D % (part servie 5 / D).
-  const share = (f, D) => {
-    if (f.statut_liquidite === 'Listed') return 1;
-    const s = num(f.servi_pct) ? f.servi_pct / 100 : (f.statut_liquidite === 'Paying in full' ? 1 : null);
-    // part servie inconnue : comptée comme non remboursée dans les deux courbes, pour qu'elles restent comparables
-    if (D == null || s == null) return s;
-    return Math.min(s, Math.min(1, 5 / D));
-  };
+  // Part servie inconnue : comptée comme non remboursée dans les deux courbes, pour qu'elles restent comparables.
   const ladder = (rows, D, n) => {
     const tot = rows.reduce((a, r) => a + r.montant, 0);
-    const known = rows.filter((r) => share(r.f, D) != null);
-    const out = [];
-    for (let k = 1; k <= n; k++) {
-      const got = known.reduce((a, r) => a + r.montant * (1 - Math.pow(1 - share(r.f, D), k)), 0);
-      out.push(tot ? 100 * got / tot : null);
-    }
-    return { pts: out, inconnu: tot ? 100 * (tot - known.reduce((a, r) => a + r.montant, 0)) / tot : 0 };
+    const X = rows.map((r) => [r.montant, window.pcmLiq.paye(r.f, D == null ? 'cur' : 'str', D, r.montant, n)]);
+    return { pts: Array.from({ length: n }, (_, i) => (tot ? 100 * X.reduce((a, [m, p]) => a + (p ? m * p[i] : 0), 0) / tot : null)),
+      inconnu: tot ? 100 * X.filter(([, p]) => !p).reduce((a, [m]) => a + m, 0) / tot : 0 };
   };
   const qEnd = (k) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(6) * 3, 0));   // 'YYYY-Tn' -> fin de trimestre
-  const quarters = (n) => {
-    const d = new Date(); let y = d.getUTCFullYear(), q = Math.floor(d.getUTCMonth() / 3) + 1;
-    return Array.from({ length: n }, () => { q += 1; if (q > 4) { q = 1; y += 1; } return `${y}-T${q}`; });
-  };
+  const quarters = (n) => window.pcmLiq.trimestres(n);
 
   // ------------------------------------------------------------------ fiche : carte « Analysis framework »
   // exposé pour fiches.js : la même grille sur chaque fiche, avec la médiane de la classe d'actifs
@@ -140,25 +127,36 @@
   // ------------------------------------------------------------------ page
   dash.draw('pf-page', (el) => {
     if (P.status('wc_fiches') === 'error') { el.textContent = 'Failed to load.'; return; }
-    const F = P.rows('wc_fiches');
-    if (!F || !F.length) { el.textContent = '—'; return; }
-    const byCik = new Map(F.map((f) => [String(f.cik), f]));
+    const base = P.rows('wc_fiches');
+    if (!base || !base.length) { el.textContent = '—'; return; }
+    // véhicules suivis et fonds importés par l'utilisateur (importes.js)
+    let F, byCik;
+    const relit = () => { F = [...base, ...(window.pcmOwn ? window.pcmOwn.fiches() : [])]; byCik = new Map(F.map((f) => [String(f.cik), f])); };
+    relit();
     el.replaceChildren();
-    el.append(mk('p', 'pcm-lede', `Read a portfolio of the ${F.length} evergreen vehicles covered here: where the money is, how fast it can come back, `
-      + 'what drives its return and its risk, how much debt it carries, and how the holdings score on the analysis framework. Positions stay in this browser; nothing is sent.'));
+    el.append(mk('p', 'pcm-lede', `Read a portfolio of the ${base.length} evergreen vehicles covered here: where the money is, how fast it can come back, `
+      + 'what drives its return and its risk, how much debt it carries, and how the holdings score on the analysis framework. You can add your own funds. Positions stay in this browser; nothing is sent.'));
 
     // saisie
     const ed = mk('div', 'pcm-card');
     ed.append(mk('h3', '', 'Positions'));
     const bar = mk('div', ''); bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:end;margin:var(--cds-gap-sm) 0';
+    // montant proposé : la dernière NAV lue dans les flux d'un fonds fermé
+    const propose = () => { const f = byCik.get(fs.value); if (f && f.importe && f.montant_lu && !amt.value) amt.value = Math.round(f.montant_lu * 100) / 100; };
     const lbl = (t, ctl) => { const l = mk('label', 'pcm-sub'); l.style.cssText = 'display:flex;flex-direction:column;gap:4px'; l.append(t, ctl); return l; };
     const fs = mk('select', 'dash-select'); fs.style.minWidth = '280px';
-    [...F].sort((a, b) => a.vehicule.localeCompare(b.vehicule)).forEach((f) => { const o = mk('option', '', f.vehicule); o.value = f.cik; fs.append(o); });
+    const liste = () => {
+      const v = fs.value; fs.replaceChildren();
+      [...F].sort((a, b) => !!b.importe - !!a.importe || a.vehicule.localeCompare(b.vehicule)).forEach((f) => { const o = mk('option', '', f.vehicule); o.value = f.cik; fs.append(o); });
+      if (v && byCik.has(v)) fs.value = v;
+    };
+    liste();
     const amt = mk('input', 'dash-select'); amt.type = 'number'; amt.min = '0'; amt.step = 'any'; amt.placeholder = '$m'; amt.style.cssText = 'width:110px;background-image:none';
+    fs.addEventListener('change', propose);
     const b = (t, fn) => { const x = mk('button', 'dash-select', t); x.type = 'button'; x.style.cssText = 'cursor:pointer;background-image:none'; x.addEventListener('click', fn); return x; };
     bar.append(lbl('Fund', fs), lbl('Amount, $m', amt),
       b('Add', () => { const v = +amt.value; if (!(v > 0)) return; const p = pos.find((x) => x.cik === fs.value); if (p) p.montant += v; else pos.push({ cik: fs.value, montant: v }); amt.value = ''; save(pos); render(); }),
-      b('Load an example', () => { pos = exemple(F); save(pos); render(); }),
+      b('Load an example', () => { pos = exemple(base); save(pos); render(); }),
       b('Clear', () => { pos = []; save(pos); render(); }));
     ed.append(bar);
     const paste = mk('details', ''); paste.append(mk('summary', 'pcm-sub', 'Paste positions'));
@@ -181,6 +179,7 @@
       if (miss.length) { const u = mk('span', '', ` ${miss.join(' | ')}`); u.setAttribute('translate', 'no'); msg.append(' ', mk('span', '', 'Not recognised:'), u); }
     }), msg);
     ed.append(paste);
+    if (window.pcmOwn) ed.append(window.pcmOwn.ui((supprime) => { relit(); liste(); if (supprime) { pos = pos.filter((x) => x.cik !== supprime); save(pos); } render(); }));
     el.append(ed);
     const out = mk('div', ''); el.append(out);
     el.append(methode());
@@ -222,15 +221,18 @@
       lc.append(lg);
       const g = mk('div', 'pcm-chart'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', 'Liquidity ladder'); lc.append(g);
       const qs = quarters(8);
-      if (cur.inconnu > 0.5) lc.append(mk('p', 'pcm-note', `${P.f0(cur.inconnu)}% of the portfolio is in vehicles whose share of requests paid is not published: counted as not paid back in both lines.`));
+      if (cur.inconnu > 0.5) lc.append(mk('p', 'pcm-note', `${P.f0(cur.inconnu)}% of the portfolio is in vehicles whose share of requests paid is not published or not entered: counted as not paid back in both lines.`));
       out.append(lc);
       requestAnimationFrame(() => window.pcmLines(g, [
         { name: 'Current pace', color: C[0], points: qs.map((q, i) => [qEnd(q), cur.pts[i]]) },
         { name: 'Stress', color: C[2], points: qs.map((q, i) => [qEnd(q), str.pts[i]]) }],
         { fmt: P.f0, unit: '%', ref: 100, markers: true, zero: true, h: 220, dateLabel: (i) => P.date(qs[i]) }));
 
+      // délais de sortie et besoins de cash (liquidation.js)
+      out.append(window.pcmLiq.section(rows, tot, { D, render }));
+
       // contributions à la performance et au risque, levier (performance.js)
-      if (window.pcmPerf) out.append(window.pcmPerf.portefeuille(rows, tot, { share: (f) => share(f, null), cur, str, D, render }));
+      if (window.pcmPerf) out.append(window.pcmPerf.portefeuille(rows, tot, { share: (r) => { const p = window.pcmLiq.paye(r.f, 'cur', null, r.montant, 1); return p && p[0]; }, cur, str, D, render }));
 
       // grille des dimensions
       const gc = mk('div', 'pcm-card'); gc.style.marginTop = 'var(--cds-gap-md)';
@@ -310,7 +312,8 @@
       'Disclosure. Moderate: redemption results not published, latest data older than 200 days or redemption result older than 300 days, quarterly flows that do not reconcile with the annual accounts.',
     ].forEach((t) => ul.append(mk('li', '', t)));
     c.append(ul);
-    p('Liquidity ladder: each quarter the holder tenders everything that is left; a vehicle pays the share of requests it paid at its latest round, or all of it if it pays in full. The holder’s own request is assumed too small to change that share: check it against the size of the vehicle for large positions. Results of interval funds come from half-yearly reports and can be several months old.');
+    p('Liquidity ladder: each quarter the holder tenders everything that is left; a vehicle pays the share of requests it paid at its latest round, or all of it if it pays in full. Results of interval funds come from half-yearly reports and can be several months old.');
+    window.pcmLiq.methode(p);
     if (window.pcmPerf) window.pcmPerf.methode(p);
     p('Sources: SEC filings only (10-Q and 10-K XBRL, N-PORT, N-CSR, SC TO-I/A, 424B3). This page is a reading aid for professional investors, not investment advice.');
     return c;

@@ -26,11 +26,13 @@
     return { wrap, row, foot: (cells) => row(cells, t.tFoot || t.createTFoot()) };
   };
 
-  const perf = () => new Map((P.rows('wc_perf') || []).map((p) => [String(p.cik), p]));
+  // véhicules suivis, plus les fonds importés par l'utilisateur (importes.js)
+  const perf = () => new Map([...(P.rows('wc_perf') || []).map((p) => [String(p.cik), p]), ...(window.pcmOwn ? window.pcmOwn.perf() : [])]);
   let memo = null;
   const series = () => {   // cik -> Map(trimestre -> { r, d })
     const L = P.rows('wc_rendements'); if (!L) return new Map();
-    if (!memo || memo.L !== L) { const m = new Map(); L.forEach((x) => { const k = String(x.cik); if (!m.has(k)) m.set(k, new Map()); m.get(k).set(x.trimestre, { r: num(x.rendement) ? +x.rendement : null, d: num(x.delisse) ? +x.delisse : null }); }); memo = { L, m }; }
+    const v = window.pcmOwn ? window.pcmOwn.version() : 0;
+    if (!memo || memo.L !== L || memo.v !== v) { const m = new Map(); L.forEach((x) => { const k = String(x.cik); if (!m.has(k)) m.set(k, new Map()); m.get(k).set(x.trimestre, { r: num(x.rendement) ? +x.rendement : null, d: num(x.delisse) ? +x.delisse : null }); }); if (window.pcmOwn) window.pcmOwn.series().forEach(([k, x]) => m.set(k, x)); memo = { L, m, v }; }
     return memo.m;
   };
 
@@ -88,6 +90,7 @@
   // perte de NAV d'un véhicule dans un épisode passé : mêmes formules que scenarios.js (sensibilités par classe, levier du fonds pour le crédit)
   const scenarios = () => { const k = (P.rows('sc_coefs') || [])[0], s = (P.rows('sc_scenarios') || []).filter((x) => x.debut); return k && s.length ? { k, s } : null; };
   const perte = (f, p, k, s) => {
+    if (!['Private credit', 'Private equity', 'Real estate'].includes(f.classe)) return null;   // pas de sensibilité estimée pour les autres classes
     if (f.classe === 'Private equity') return k.pe_total * s.actions / 100;
     if (f.classe === 'Real estate') return k.re_total * s.reit / 100;
     const de = p && num(p.dette_nav) ? p.dette_nav / 100 : +k.credit_de_median;
@@ -105,16 +108,19 @@
   // Contributions sur cinq ans, poids actuels constants. Fenêtre fixe : sans elle, un seul fonds récent effacerait le choc de 2022.
   const risque = (rows) => {
     const S = series(), M = classes(), own = (r) => S.get(String(r.f.cik)) || new Map();
-    const ok = rows.filter((r) => [...own(r).values()].filter((x) => x.d !== null).length >= MINQ);
+    let ok = rows.filter((r) => [...own(r).values()].filter((x) => x.d !== null).length >= MINQ);
     if (!ok.length) return null;
-    const tot = ok.reduce((a, r) => a + r.montant, 0); let comble = 0;
+    let tot = ok.reduce((a, r) => a + r.montant, 0), comble = 0;
     // dernier trimestre publié par au moins les trois quarts du portefeuille mesuré
     const last = [...new Set(ok.flatMap((r) => [...own(r).keys()]))].sort().reverse().find((k) => ok.filter((r) => own(r).has(k)).reduce((a, r) => a + r.montant, 0) >= 0.75 * tot);
     if (!last) return null;
     const ks = Array.from({ length: FEN }, (_, i) => qAdd(last, i - FEN + 1));
     const val = (r, k) => { const x = own(r).get(k); return x && x.d !== null ? x : null; };
+    // sans médiane de classe pour combler (hedge funds), un fonds doit couvrir toute la fenêtre
+    ok = ok.filter((r) => ks.every((k) => val(r, k) || num(M[r.f.classe]?.[k]?.d)));
+    if (!ok.length) return null;
+    tot = ok.reduce((a, r) => a + r.montant, 0);
     ok.forEach((r) => ks.forEach((k) => { if (!val(r, k)) comble += r.montant / tot / FEN; }));
-    if (ok.some((r) => ks.some((k) => !val(r, k) && !num(M[r.f.classe]?.[k]?.d)))) return null;
     const calc = (key) => {
       const X = ok.map((r) => ks.map((k) => (val(r, k) || M[r.f.classe][k])[key])), w = ok.map((r) => r.montant / tot);
       const pf = ks.map((_, t) => X.reduce((a, x, i) => a + w[i] * x[t], 0)), v = cov(pf, pf);
@@ -183,24 +189,25 @@
       : 'Two readings side by side, because each one misses something. Volatility ignores that money can be locked in; blocked money says nothing about losses.');
     const ep = sc && sc.s.find((x) => x.id === scen);
     if (sc) rc.append(barre(lbl('Episode replayed', choix(sc.s.map((x) => [x.id, x.nom]), scen, (v) => { scen = v; ctx.render(); }))));
-    const L = new Map(), B = new Map(); let pl = 0, bl = 0;
+    const L = new Map(), B = new Map(); let pl = 0, pm = 0, bl = 0;
     rows.forEach((r) => {
-      if (ep) { const v = r.montant * -perte(r.f, M.get(String(r.f.cik)), sc.k, ep); L.set(r.cik, v); pl += v; }
-      const s = ctx.share(r.f), b = r.montant * (1 - (s == null ? 0 : s)); B.set(r.cik, b); bl += b;
+      if (ep) { const x = perte(r.f, M.get(String(r.f.cik)), sc.k, ep); if (x !== null) { L.set(r.cik, -x * r.montant); pl -= x * r.montant; pm += r.montant; } }
+      const s = ctx.share(r), b = r.montant * (1 - (s == null ? 0 : s)); B.set(r.cik, b); bl += b;
     });
-    const val = new Map(rows.map((r) => [r.cik, { w: 100 * r.montant / tot, v: rk ? rk.d.part.get(r.cik) ?? null : null, l: ep && pl > 0 ? 100 * L.get(r.cik) / pl : null, b: bl > 0 ? 100 * B.get(r.cik) / bl : null }]));
+    const val = new Map(rows.map((r) => [r.cik, { w: 100 * r.montant / tot, v: rk ? rk.d.part.get(r.cik) ?? null : null, l: ep && pl > 0 && L.has(r.cik) ? 100 * L.get(r.cik) / pl : null, b: bl > 0 ? 100 * B.get(r.cik) / bl : null }]));
     const max = Math.max(...[...val.values()].flatMap((x) => [x.w, x.v, x.l, x.b]).filter(num));
     const t = table([['Fund', 1], ['Weight'], ['Share of volatility', 0, 'Smoothing removed, last 20 quarters'], ...(ep ? [['Share of scenario loss', 0, 'Loss on NAV in the episode replayed']] : []), ['Share of blocked money', 0, 'Requests left unpaid next quarter if every position is tendered in full']]);
     const cell = (v, w) => bar(v, max, num(v) && v > 1.5 * w && v > 5);
     [...rows].sort((a, b) => b.montant - a.montant).forEach((r) => { const x = val.get(r.cik); t.row([r.f.vehicule, bar(x.w, max), cell(x.v, x.w), ...(ep ? [cell(x.l, x.w)] : []), cell(x.b, x.w)]); });
     const vol = rk ? `${P.f1(rk.d.vol)}% a year` : '—';
-    t.foot(['Portfolio', `$${P.f1(tot)}m`, vol, ...(ep ? [`−${P.f1(100 * pl / tot)}%`] : []), `${P.f0(100 * bl / tot)}%`]);
+    t.foot(['Portfolio', `$${P.f1(tot)}m`, vol, ...(ep ? [pm ? `−${P.f1(100 * pl / pm)}%` : '—'] : []), `${P.f0(100 * bl / tot)}%`]);
     rc.append(t.wrap, mk('p', 'pcm-note', 'Highlighted bar: the share of risk exceeds the weight by more than half. Last row: portfolio volatility, loss and blocked share.'));
+    if (ep && pm < tot * 0.995) rc.append(mk('p', 'pcm-note', `${P.f0(100 - 100 * pm / tot)}% of the portfolio has no estimated sensitivity to market shocks: left out of the scenario loss.`));
     if (rk) {
       rc.append(mk('p', 'pcm-sub', `Volatility as published ${P.f1(rk.r.vol)}% a year, smoothing removed ${P.f1(rk.d.vol)}%. Without diversification it would be ${P.f1(rk.d.somme)}%. Worst quarter of the period: ${P.s1(Math.min(...rk.r.pf))}%, smoothing removed ${P.s1(Math.min(...rk.d.pf))}%.`));
       rc.append(mk('p', 'pcm-note', `Based on ${FEN} quarters, ${P.date(rk.ks[0])} to ${P.date(rk.ks[rk.ks.length - 1])}: few observations, read the ranking rather than the decimals.`));
       if (rk.comble > 0.5) rc.append(mk('p', 'pcm-note', `Quarters that a fund has not reported are filled in with the median of their asset class: ${P.f0(rk.comble)}% of the observations, by weight. This understates their own risk.`));
-      if (rk.mesure < tot * 0.995) rc.append(mk('p', 'pcm-note', `${P.f0(100 - 100 * rk.mesure / tot)}% of the portfolio is in vehicles with fewer than ${MINQ + 1} quarters of returns: no volatility measured, the shares cover the rest.`));
+      if (rk.mesure < tot * 0.995) rc.append(mk('p', 'pcm-note', `${P.f0(100 - 100 * rk.mesure / tot)}% of the portfolio is in vehicles with too few quarters of returns: no volatility measured, the shares cover the rest.`));
     } else rc.append(mk('p', 'pcm-note', 'Too few quarters of returns to measure volatility contributions.'));
     out.append(rc);
 
@@ -212,7 +219,7 @@
     [...rows].sort((a, b) => (M.get(String(b.f.cik))?.dette_nav || 0) * b.montant - (M.get(String(a.f.cik))?.dette_nav || 0) * a.montant).forEach((r) => {
       const p = M.get(String(r.f.cik)) || {};
       lt.row([r.f.vehicule, P.f1(100 * r.montant / tot), pct(p.dette_nav, 0), num(p.dette_nav) && dn ? pct(100 * r.montant * p.dette_nav / 100 / (dn * kt), 0) : '—',
-        num(p.limite_dette_nav) ? P.f0(p.limite_dette_nav) : 'none', num(p.marge_actifs) ? [pct(p.marge_actifs, 0), p.marge_actifs < 15 ? 'pcm-warn' : null] : '—']);
+        num(p.limite_dette_nav) ? P.f0(p.limite_dette_nav) : p.importe ? '—' : 'none', num(p.marge_actifs) ? [pct(p.marge_actifs, 0), p.marge_actifs < 15 ? 'pcm-warn' : null] : '—']);
     });
     lc.append(lt.wrap);
     if (num(dn)) lc.append(mk('p', 'pcm-sub', `For each $1 invested, the funds hold $${P.f2(1 + dn)} of assets. A 10% fall in those assets takes ${P.f1(10 * (1 + dn))}% off the portfolio.`));
@@ -232,7 +239,7 @@
       lc.append(mk('p', 'pcm-sub', `Loan-to-value ${P.f0(ltv)}%. Investor’s own money: $${P.f1(tot - pret.m)}m, so each $1 of it carries $${P.f2(tot / (tot - pret.m) * (1 + (dn || 0)))} of assets once the funds’ debt is counted.`));
       lc.append(seuil > 0 ? mk('p', 'pcm-sub', `A fall of ${P.f1(seuil)}% in the value of the portfolio triggers a margin call.`) : mk('p', 'pcm-bad', 'The loan already exceeds the maximum loan-to-value.'));
       const mt = table([['Fall in the portfolio', 1], ['Loan-to-value after, %'], ['Cash to bring, $m'], ['Back next quarter, current pace, $m'], ['Back next quarter, stress, $m'], ['Amount covered by redemptions', 1]]);
-      const chutes = [[5, '5%'], [10, '10%'], [20, '20%'], ...(ep && pl > 0 ? [[100 * pl / tot, ep.nom]] : [])];
+      const chutes = [[5, '5%'], [10, '10%'], [20, '20%'], ...(ep && pl > 0 && pm > tot * 0.995 ? [[100 * pl / tot, ep.nom]] : [])];
       chutes.forEach(([x, lab]) => {
         const v = tot * (1 - x / 100), appel = Math.max(0, pret.m - v * pret.ltv / 100), a = v * ctx.cur.pts[0] / 100, s = v * ctx.str.pts[0] / 100;
         // les rachats réduisent aussi la garantie : le remboursement r doit vérifier (prêt − r) ≤ LTV × (V − r)

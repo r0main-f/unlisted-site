@@ -5,12 +5,16 @@
   const C = dash.colors;
   const num = (v) => P.isNum(v);
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const LIQ = { 'Pro rata': 'pcm-bad', Limited: 'pcm-bad', 'Paying in full': '', 'Interval fund': '', 'Tender fund': '', Listed: '' };
+  const LIQ = { Suspended: 'pcm-bad', 'Pro rata': 'pcm-bad', Limited: 'pcm-bad', 'Not stated': '', 'No requests': '', 'Paying in full': '', 'Interval fund': '', 'Tender fund': '', Listed: '' };
   // fonds d'intervalle : résultat lu dans les rapports semestriels, daté ; ou pourquoi il manque
   const INFO = { not_disclosed: 'results of repurchase offers not published by the fund', repurchased_only: 'the fund publishes shares bought back, not requests', prorated_unknown: 'requests exceeded the shares bought back; the share paid is not published' };
-  const paid = (f) => !num(f.servi_pct) ? (INFO[f.rachat_info] || 'of shares')
+  // REIT et BDC : d'où vient le montant des lignes de crédit non tirées
+  const CREDIT = { available: 'available within the lenders\' limits', unused: 'not drawn; the lenders\' limits may allow less', computed: 'commitments less amounts drawn; the lenders\' limits may allow less' };
+  const reit = (f) => f.type === 'Non-traded REIT';
+  const paid = (f) => reit(f) ? (num(f.demande_pct) ? `of NAV, quarter to ${P.date(f.demande_date)}; the fund states that all were paid` : 'not available as a % of NAV') : !num(f.servi_pct) ? (INFO[f.rachat_info] || 'of shares')
     : f.rachat_date ? `of shares; ${P.f0(f.servi_pct)}% of requests paid, offer of ${P.date(f.rachat_date)}` : `of shares; ${P.f0(f.servi_pct)}% of requests paid`;
   const LEVEL = { high: ['High', 'pcm-bad'], moderate: ['Moderate', 'pcm-warn'] };
+  const usd = (v) => (v >= 0.1 || +v === 0 ? `$${P.f2(v)}bn` : `$${P.f0(1000 * v)}m`);   // sous 100 M$, en millions : « $0.00bn » cacherait un montant réel
   let sel = null, q = '', cls = '';
 
   // trimestre 'YYYY-Tn' -> fin de trimestre
@@ -37,7 +41,7 @@
     const box = mk('div', '');
     const head = mk('div', 'pcm-card');
     head.append(mk('h3', '', f.vehicule));
-    head.append(mk('p', 'pcm-sub', `${f.gerant || '—'} · ${f.type} · ${f.classe} · net assets $${P.f1(f.taille_md)}bn · latest data ${P.date(f.date)}`));
+    head.append(mk('p', 'pcm-sub', `${f.gerant || '—'} · ${f.type} · ${f.classe} · ${num(f.taille_md) ? `net assets $${P.f1(f.taille_md)}bn` : 'net assets not published'} · latest data ${P.date(f.date)}`));
     if (/^https:\/\//.test(f.depot || '')) {
       const a = mk('a', '', 'Latest SEC filing'); a.href = f.depot; a.target = '_blank'; a.rel = 'noopener noreferrer';
       const p = mk('p', 'pcm-note'); p.append(a); head.append(p);
@@ -45,18 +49,28 @@
     box.append(head);
 
     const tiles = mk('div', 'pcm-tiles'); tiles.style.marginTop = 'var(--cds-gap-md)';
-    tiles.append(tile('Redemptions', f.statut_liquidite, f.prorata_4t ? `paid pro rata in ${f.prorata_4t} of the last 4 rounds` : null, LIQ[f.statut_liquidite]));
+    tiles.append(tile('Redemptions', f.statut_liquidite, f.statut_liquidite === 'Not stated' ? 'the latest report does not say whether all requests were paid' : f.prorata_4t ? (reit(f) ? `paid pro rata in ${f.prorata_4t} of the latest quarters with published results (up to 4)` : `paid pro rata in ${f.prorata_4t} of the last 4 rounds`) : null, LIQ[f.statut_liquidite]));
     tiles.append(tile('Last redemption requests', num(f.demande_pct) ? `${P.f1(f.demande_pct)}%` : '—',
       paid(f), num(f.demande_pct) && f.demande_pct > 5 ? 'pcm-warn' : null));
-    tiles.append(tile('Requests left unpaid', num(f.non_servi_md) ? `$${P.f2(f.non_servi_md)}bn` : '—',
+    tiles.append(tile('Requests left unpaid', num(f.non_servi_md) ? usd(f.non_servi_md) : '—',
       num(f.file_trimestres) ? `about ${P.f1(f.file_trimestres)} quarters to clear at the current pace` : null));
     tiles.append(tile('Net flows, last four quarters', num(f.net_4t_pct) ? `${P.s1(f.net_4t_pct)}%` : '—',
-      num(f.sousc_4t_md) ? `of net assets; $${P.f2(f.sousc_4t_md)}bn in, $${P.f2(f.rachats_4t_md)}bn out` : 'of net assets', num(f.net_4t_pct) && f.net_4t_pct < 0 ? 'pcm-warn' : null));
+      num(f.sousc_4t_md) && num(f.rachats_4t_md) ? `of net assets; ${usd(f.sousc_4t_md)} in; ${usd(f.rachats_4t_md)} out` : num(f.rachats_4t_md) ? `subscriptions not found in the filings; ${usd(f.rachats_4t_md)} out` : num(f.sousc_4t_md) ? `redemptions not found in the filings; ${usd(f.sousc_4t_md)} in` : 'not found in the filings', num(f.net_4t_pct) && f.net_4t_pct < 0 ? 'pcm-warn' : null));
     tiles.append(tile('Leverage', num(f.levier_pct) ? `${P.f0(f.levier_pct)}%` : '—', f.levier_def || null));
     if (num(f.liquide_pct)) tiles.append(tile('Cash and liquid assets', `${P.f1(f.liquide_pct)}%`, 'of net assets', f.liquide_pct < 5 ? 'pcm-warn' : null));
     else if (num(f.fv_cost)) tiles.append(tile('Portfolio fair value', `${P.f1(f.fv_cost)}%`, 'of cost', f.fv_cost <= 97 ? 'pcm-warn' : null));
     else if (num(f.nav_sommet)) tiles.append(tile('NAV per share', `${P.s1(f.nav_sommet)}%`, 'from its peak', f.nav_sommet <= -10 ? 'pcm-warn' : null));
+    if (num(f.cash_md)) {      // trésorerie et lignes de crédit, jamais additionnées : une ligne non tirée est un emprunt à venir, pas un actif liquide
+      const pc = (v) => (num(v) ? `${P.f1(v)}% of net assets` : 'net assets not published');
+      tiles.append(tile('Cash', usd(f.cash_md), f.cash_def === 'restricted' ? `${pc(f.cash_pct)}; part of it restricted` : pc(f.cash_pct), num(f.cash_pct) && num(f.demande_pct) && num(f.servi_pct) && f.cash_pct < f.demande_pct * f.servi_pct / 100 ? 'pcm-warn' : null));
+      tiles.append(tile('Undrawn credit lines', num(f.credit_md) ? usd(f.credit_md) : '—', num(f.credit_md) ? CREDIT[f.credit_def] : 'not found in the latest report'));
+      if (f.type === 'Non-traded BDC') tiles.append(tile('Loans promised, not yet paid out', num(f.engagements_md) ? usd(f.engagements_md) : '—', num(f.engagements_md) ? 'to borrowers; drawn on the same cash and credit lines' : 'not found in the latest report'));
+    }
     box.append(tiles);
+    if (/^https:\/\/www\.sec\.gov\//.test(f.rapport_url || '')) {
+      const a = mk('a', '', `Report of ${P.date(f.rapport_date)}`); a.href = f.rapport_url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      const p = mk('p', 'pcm-note', 'Cash, credit lines and redemption wording: '); p.style.marginTop = 'var(--cds-gap-sm)'; p.append(a); box.append(p);
+    }
     if (window.pcmCadre) box.append(window.pcmCadre(f, F));   // grille des six dimensions (portefeuille.js)
     if (window.pcmPerf) box.append(window.pcmPerf.fiche(f, F));      // track-record et levier (performance.js)
 
@@ -81,9 +95,9 @@
     const grid = mk('div', 'pcm-grid2'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--cds-gap-md);margin-top:var(--cds-gap-md)';
     const pts = (k) => h.map((d) => [qEnd(d.trimestre), num(d[k]) ? +d[k] : null]);
     const lab = (i) => P.date(h[i].trimestre);
-    chart(grid, 'Redemption requests', 'Shares tendered, % of shares outstanding, by quarter, last three years. Dashed line: the usual 5% quarterly limit.',
+    chart(grid, 'Redemption requests', reit(f) ? 'Requests as % of NAV, only for quarters in which the fund states that all were paid. Dashed line: the usual 5% quarterly limit.' : 'Shares tendered, % of shares outstanding, by quarter, last three years. Dashed line: the usual 5% quarterly limit.',
       [{ name: 'Requests', color: C[0], points: pts('demande_pct') }], { fmt: P.f0, unit: '%', ref: 5, refLabel: '5%', dateLabel: lab, zero: true });
-    chart(grid, 'Share of requests paid', '% of the shares tendered that the fund bought back.',
+    chart(grid, 'Share of requests paid', reit(f) ? '% of requests paid; lowest month of each quarter.' : '% of the shares tendered that the fund bought back.',
       [{ name: 'Paid', color: C[1], points: pts('servi_pct') }], { fmt: P.f0, unit: '%', ref: 100, dateLabel: lab, zero: true });
     chart(grid, 'Money in and out', 'Subscriptions and redemptions paid, $bn per quarter.',
       [{ name: 'Subscriptions', color: C[0], points: pts('sousc_md') }, { name: 'Redemptions paid', color: C[2], points: pts('rachats_md') }],
@@ -121,7 +135,7 @@
     const tw = mk('div', 'pcm-card'); tw.style.marginTop = 'var(--cds-gap-lg)';
     tw.append(mk('h3', '', 'All vehicles'), mk('p', 'pcm-sub', 'Sorted by number of high findings, then size. Click a row to open its sheet.'));
     const wrap = mk('div', 'pcm-tablewrap'), t = mk('table', 'pcm-table'), hr = t.createTHead().insertRow();
-    [['Fund', 1], ['Manager', 1], ['Asset class', 1], ['Net assets, $bn'], ['Redemptions', 1], ['Last requests, % of shares'], ['Paid, %'], ['Net flows, 4 quarters, %'], ['High findings']]
+    [['Fund', 1], ['Manager', 1], ['Asset class', 1], ['Net assets, $bn'], ['Redemptions', 1], ['Last requests, %'], ['Paid, %'], ['Net flows, 4 quarters, %'], ['High findings']]
       .forEach(([x, l]) => hr.append(mk('th', l ? 'pcm-l' : '', x)));
     const tb = t.createTBody(); wrap.append(t); tw.append(wrap); el.append(tw);
 

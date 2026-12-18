@@ -75,9 +75,9 @@
     const med = (fld, same) => median(peers.filter((x) => !same || x.levier_def === f.levier_def).map((x) => x[fld]));
     const parts = [];
     if (k === 'c_rachats') {
-      if (num(f.demande_pct)) parts.push(`requests ${P.f1(f.demande_pct)}% of shares`);
+      if (num(f.demande_pct)) parts.push(f.type === 'Non-traded REIT' ? `requests ${P.f1(f.demande_pct)}% of NAV` : `requests ${P.f1(f.demande_pct)}% of shares`);
       if (num(f.servi_pct)) parts.push(`${P.f0(f.servi_pct)}% paid`);
-      if (f.prorata_4t) parts.push(`pro rata in ${f.prorata_4t} of the last 4 rounds`);
+      if (f.prorata_4t) parts.push(f.type === 'Non-traded REIT' ? `pro rata in ${f.prorata_4t} of the latest quarters with published results` : `pro rata in ${f.prorata_4t} of the last 4 rounds`);
       if (f.rachat_info === 'prorated_unknown') parts.push('requests above the shares bought back, share paid not published');
       const m = med('demande_pct'); return [parts.join('; ') || f.statut_liquidite || '—', num(m) ? `class median: requests ${P.f1(m)}%` : ''];
     }
@@ -85,6 +85,11 @@
       if (num(f.net_4t_pct)) parts.push(`net ${P.s1(f.net_4t_pct)}% of net assets`);
       if (num(f.sousc_var)) parts.push(`subscriptions ${P.s1(f.sousc_var)}% on the previous four quarters`);
       const m = med('net_4t_pct'); return [parts.join('; ') || '—', num(m) ? `class median: net ${P.s1(m)}%` : ''];
+    }
+    if (k === 'c_liquidite' && !num(f.liquide_pct) && num(f.cash_pct)) {      // BDC et REIT : trésorerie, et lignes de crédit à part
+      parts.push(`cash ${P.f1(f.cash_pct)}% of net assets`);
+      if (num(f.credit_pct)) parts.push(`undrawn credit lines ${P.f1(f.credit_pct)}%`);
+      const m = median(peers.filter((x) => x.type === f.type).map((x) => x.cash_pct)); return [parts.join('; '), num(m) ? `median of the same type: cash ${P.f1(m)}%` : ''];
     }
     if (k === 'c_liquidite') {
       const m = med('liquide_pct'); return [num(f.liquide_pct) ? `${P.f1(f.liquide_pct)}% of net assets` : '—', num(m) ? `class median: ${P.f1(m)}%` : ''];
@@ -202,11 +207,11 @@
         const v = mk('div', 'pcm-tile-value', value); if (flag) v.classList.add(flag); t.append(v);
         if (delta) t.append(mk('div', 'pcm-tile-delta', delta)); return t;
       };
-      const rat = w((r) => r.f.statut_liquidite === 'Pro rata' || r.f.statut_liquidite === 'Limited');
+      const rat = w((r) => ['Pro rata', 'Limited', 'Suspended'].includes(r.f.statut_liquidite));
       const neg = w((r) => num(r.f.net_4t_pct) && r.f.net_4t_pct < 0);
       tiles.append(
         tile('Portfolio', `$${P.f1(tot)}m`, `${rows.length} vehicles`),
-        tile('In vehicles rationing redemptions', `${P.f0(rat)}%`, 'of the portfolio', rat > 0 ? 'pcm-bad' : null),
+        tile('In vehicles rationing or suspending redemptions', `${P.f0(rat)}%`, 'of the portfolio', rat > 0 ? 'pcm-bad' : null),
         tile('In vehicles with net outflows', `${P.f0(neg)}%`, 'of the portfolio, last four quarters', neg > 25 ? 'pcm-warn' : null),
         tile('Back next quarter at the current pace', num(cur.pts[0]) ? `${P.f0(cur.pts[0])}%` : '—', 'of the portfolio, if every position is tendered in full'),
         tile('Largest manager', `${P.f0(100 * top[1] / tot)}%`, top[0]));
@@ -304,15 +309,16 @@
     p('Each vehicle is read on six dimensions, with the same rules for all. The thresholds are fixed reading marks, set once and not tuned to the data; they are not calibrated against later outcomes.');
     const ul = mk('ul', 'pcm-sub');
     [
-      'Redemptions. High: the vehicle rations or limits redemptions now, or requests exceed 10% of shares. Moderate: requests above 5%, or rationing in one of the last four rounds.',
+      'Redemptions. High: the vehicle rations, limits or suspends redemptions now, or requests exceed 10% of shares. Moderate: requests above 5%, or rationing in one of the last four rounds.',
       'Flows. High: net outflows above 5% of net assets over four quarters. Moderate: net outflows, or subscriptions down 20% or more on the previous four quarters.',
       'Liquidity buffer. High: cash and liquid assets below the latest requests. Moderate: below 5% of net assets, less than one quarterly offer. Liquid assets include Level 2 holdings such as syndicated loans, which take days to settle.',
+      'Liquidity buffer of non-traded BDCs and REITs, which publish cash but not liquid assets. High: cash and undrawn credit lines together below the redemptions paid at the last round. Moderate: cash alone below them, or below 5% of net assets when they are not known. Undrawn lines are future borrowing, not assets; BDCs may also need them for loans already promised.',
       'Leverage. Non-traded BDCs, debt to equity: Moderate from 100%, High from 125%. Registered funds, borrowings to net assets: Moderate from 20%, High from 33%. Non-traded REITs, debt to book assets: Moderate from 50%, High from 60%.',
       'Valuation and income. NAV 10% below its peak (High at 20%), portfolio at 97% of cost or less (High at 94%), payment-in-kind income at 15% of investment income or more (High at 25%), negative 12-month return.',
       'Disclosure. Moderate: redemption results not published, latest data older than 200 days or redemption result older than 300 days, quarterly flows that do not reconcile with the annual accounts.',
     ].forEach((t) => ul.append(mk('li', '', t)));
     c.append(ul);
-    p('Liquidity ladder: each quarter the holder tenders everything that is left; a vehicle pays the share of requests it paid at its latest round, or all of it if it pays in full. Results of interval funds come from half-yearly reports and can be several months old.');
+    p('Liquidity ladder: each quarter the holder tenders everything that is left; a vehicle pays the share of requests it paid at its latest round, or all of it if it pays in full, or nothing if redemptions are suspended. When a fund does not say whether it paid all requests, the result is shown as unknown. Results of interval funds come from half-yearly reports and can be several months old.');
     window.pcmLiq.methode(p);
     if (window.pcmPerf) window.pcmPerf.methode(p);
     p('Sources: SEC filings only (10-Q and 10-K XBRL, N-PORT, N-CSR, SC TO-I/A, 424B3). This page is a reading aid for professional investors, not investment advice.');

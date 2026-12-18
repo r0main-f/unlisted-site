@@ -28,6 +28,7 @@
   // montant (M$) : la demande du porteur s'ajoute à celles des autres et dilue la part servie
   const part = (f, mode, D, montant) => {
     if (f.statut_liquidite === 'Listed') return 1;
+    if (f.statut_liquidite === 'Suspended') return 0;
     let s = num(f.servi_pct) ? f.servi_pct / 100 : (f.statut_liquidite === 'Paying in full' ? 1 : null);
     if (s == null) return null;
     let dem = num(f.demande_pct) ? +f.demande_pct : null;

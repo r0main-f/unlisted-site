@@ -140,7 +140,7 @@
     relit();
     el.replaceChildren();
     el.append(mk('p', 'pcm-lede', `Read a portfolio of the ${base.length} evergreen vehicles covered here: where the money is, how fast it can come back, `
-      + 'what drives its return and its risk, how much debt it carries, and how the holdings score on the analysis framework. You can add your own funds. Positions stay in this browser; nothing is sent.'));
+      + 'what drives its return and its risk, how much debt it carries, how the holdings score on the analysis framework, and whether they are within your own policy limits. You can add your own funds. Positions stay in this browser; nothing is sent.'));
 
     // saisie
     const ed = mk('div', 'pcm-card');
@@ -216,6 +216,9 @@
         tile('Back next quarter at the current pace', num(cur.pts[0]) ? `${P.f0(cur.pts[0])}%` : '—', 'of the portfolio, if every position is tendered in full'),
         tile('Largest manager', `${P.f0(100 * top[1] / tot)}%`, top[0]));
       out.append(tiles);
+
+      // politique du client : limites saisies par la banque (politique.js)
+      if (window.pcmPol) out.append(window.pcmPol.section(rows, tot, { str, D, render }));
 
       // échelle de liquidité
       const lc = mk('div', 'pcm-card'); lc.style.marginTop = 'var(--cds-gap-md)';
@@ -319,6 +322,7 @@
     ].forEach((t) => ul.append(mk('li', '', t)));
     c.append(ul);
     p('Liquidity ladder: each quarter the holder tenders everything that is left; a vehicle pays the share of requests it paid at its latest round, or all of it if it pays in full, or nothing if redemptions are suspended. When a fund does not say whether it paid all requests, the result is shown as unknown. Results of interval funds come from half-yearly reports and can be several months old.');
+    if (window.pcmPol) window.pcmPol.methode(p);
     window.pcmLiq.methode(p);
     if (window.pcmPerf) window.pcmPerf.methode(p);
     p('Sources: SEC filings only (10-Q and 10-K XBRL, N-PORT, N-CSR, SC TO-I/A, 424B3). This page is a reading aid for professional investors, not investment advice.');

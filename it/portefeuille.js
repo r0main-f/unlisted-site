@@ -219,6 +219,8 @@
 
       // politique du client : limites saisies par la banque (politique.js)
       if (window.pcmPol) out.append(window.pcmPol.section(rows, tot, { str, D, render }));
+      // calendrier des positions : échéances de rachat, distributions, assemblées (calendrier.js)
+      if (window.pcmCal) { const cc = window.pcmCal.portefeuille(rows); if (cc) out.append(cc); }
 
       // échelle de liquidité
       const lc = mk('div', 'pcm-card'); lc.style.marginTop = 'var(--cds-gap-md)';

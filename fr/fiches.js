@@ -89,6 +89,8 @@
       fc.append(ul);
     }
     box.append(fc);
+    // calendrier du fonds : dates annoncées et six derniers mois (calendrier.js)
+    if (window.pcmCal) { const cal = window.pcmCal.fiche(f); if (cal) box.append(cal); }
 
     // trois dernières années, même fenêtre pour les quatre graphiques
     const h = hist.filter((d) => d.cik === f.cik).sort((a, b) => a.trimestre.localeCompare(b.trimestre)).slice(-12);

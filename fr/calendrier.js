@@ -23,6 +23,8 @@
   const FAMILLE = { offre: 'rachat', intervalle: 'rachat', resultat: 'rachat', distribution: 'distribution', paiement: 'distribution', assemblee: 'assemblee', evenement: 'evenement' };
   const SUJETS = { merger: 'merger', 'advisory agreement': 'advisory agreement', liquidation: 'liquidation', 'exchange listing': 'exchange listing',
     charter: 'charter amendment', directors: 'election of directors', auditor: 'choice of auditor' };
+  // sujets d'une assemblée : texte « directors|auditor » (le moteur de l'artefact ne garde pas les tableaux) ; un tableau reste accepté
+  const sujets = (v) => (Array.isArray(v) ? v : String(v || '').split('|')).filter(Boolean);
   // événements de structure signalés à part (faits, pas un jugement) : comptes retirés, faillite, dette exigible, dépréciation, retard
   const NOTABLE = /^(?:8-K (?:1\.03|2\.04|2\.06|4\.02)|NT )/;
 
@@ -55,7 +57,7 @@
       }
     } else if (genre === 'assemblee') {
       d.push(r.nature === 'special' ? 'special meeting' : 'annual meeting');
-      (r.sujets || []).forEach((s) => d.push(`vote on the ${SUJETS[s] || s}`));
+      sujets(r.sujets).forEach((s) => d.push(`vote on the ${SUJETS[s] || s}`));
     } else if (genre === 'evenement') {
       d.push(`Form ${r.code}`);
       if (NOTABLE.test(r.code || '')) cls = 'pcm-warn';
@@ -132,7 +134,7 @@
 
   const positions = () => { try { return new Set(JSON.parse(localStorage.getItem(KEY_PF) || '[]').filter((p) => p && p.cik).map((p) => String(p.cik))); } catch (e) { return new Set(); } };
 
-  dash.draw('ca-page', (el) => {
+  const dessine = (el) => {
     if (P.status('wc_calendrier') === 'error') { el.textContent = 'Failed to load.'; return; }
     const R = P.rows('wc_calendrier');
     if (!R || !R.length) { el.textContent = '—'; return; }
@@ -185,7 +187,8 @@
     [sCl, sGe, sPe, sRe, cb].forEach((x) => x.addEventListener('change', maj));
     maj();
     el.append(mk('p', 'pcm-note', NOTE));
-  });
+  };
+  dash.draw('ca-page', (el) => { try { dessine(el); } catch (e) { el.textContent = 'Failed to draw the calendar.'; console.error('drawing ca-page', e); } });
 
   // ------------------------------------------------------------------ onglet Portfolio et fiches
   const portefeuille = (rows) => {

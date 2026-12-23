@@ -89,7 +89,9 @@
       c(P.date(x.date));
       c(x.quoi);
       if (avecFonds) c(x.r.fonds);
-      const d = c(x.texte, x.cls); d.style.cssText = 'white-space:normal;min-width:220px;max-width:460px';
+      // événement : « Form » se traduit, le code du formulaire (8-K 5.02, PRE 14A…) jamais
+      const fo = () => { const s = mk('span', ''); const k = mk('span', '', x.r.code || ''); k.setAttribute('translate', 'no'); s.append(mk('span', '', 'Form'), ' ', k); return s; };
+      const d = c(x.genre === 'evenement' && x.r.code ? fo() : x.texte, x.cls); d.style.cssText = 'white-space:normal;min-width:220px;max-width:460px';
       const a = mk('a', '', `Filing of ${P.date(x.r.depot)}`); a.href = lien(x.r, x.doc); a.target = '_blank'; a.rel = 'noopener';
       c(a);
     });

@@ -180,6 +180,7 @@
     ATTRS.forEach((a) => {
       const v = el.getAttribute(a);
       if (!v) return;
+      if (a === 'placeholder' && el.closest && el.closest('[translate="no"]')) return;   // exemple de fichier à saisir : du code, pas une phrase
       const mine = doneAttr.get(el) || {};
       if (mine[a] === v) return;
       const t = translate(v);

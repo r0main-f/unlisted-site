@@ -152,7 +152,7 @@
     const fs = mk('select', 'dash-select'); fs.style.minWidth = '280px';
     const liste = () => {
       const v = fs.value; fs.replaceChildren();
-      [...F].sort((a, b) => !!b.importe - !!a.importe || a.vehicule.localeCompare(b.vehicule)).forEach((f) => { const o = mk('option', '', f.vehicule); o.value = f.cik; fs.append(o); });
+      [...F].sort((a, b) => !!b.importe - !!a.importe || a.vehicule.localeCompare(b.vehicule)).forEach((f) => { const o = mk('option', '', f.vehicule); o.value = f.cik; if (f.importe) o.setAttribute('translate', 'no'); fs.append(o); });   // nom saisi par l'utilisateur : jamais traduit
       if (v && byCik.has(v)) fs.value = v;
     };
     liste();
@@ -166,15 +166,17 @@
     ed.append(bar);
     const paste = mk('details', ''); paste.append(mk('summary', 'pcm-sub', 'Paste positions'));
     const ta = mk('textarea', 'dash-select'); ta.rows = 4; ta.style.cssText = 'width:100%;background-image:none;font-family:inherit';
-    ta.placeholder = 'One line per position: fund name or SEC CIK, then the amount in $m (for example: Blue Owl Credit Income, 2.5)';
+    ta.placeholder = 'One line per position: fund name, SEC CIK, or the ISIN or ticker of an imported fund, then the amount in $m (for example: Blue Owl Credit Income, 2.5)';
     const msg = mk('p', 'pcm-note', '');
     paste.append(ta, b('Read the lines', () => {
       let ok = 0; const miss = [];
       ta.value.split('\n').map((l) => l.trim()).filter(Boolean).forEach((l) => {
         // dernier séparateur de la ligne : les noms de fonds peuvent contenir des virgules
         const m = l.match(/^(.*)[,;\t]\s*([\d.]+)\s*$/); if (!m) { miss.push(l); return; }
-        const key = m[1].trim().toLowerCase();
-        const f = F.find((x) => String(x.cik) === key.replace(/^0+/, '')) || F.find((x) => x.vehicule.toLowerCase() === key)
+        const key = m[1].trim().toLowerCase(), code = key.toUpperCase().replace(/\s+/g, ' ');
+        // identifiants saisis pour les fonds importés : ISIN exact, puis ticker exact ; jamais de rapprochement approché sur un code
+        const f = F.find((x) => String(x.cik) === key.replace(/^0+/, '')) || F.find((x) => x.isin && x.isin === code.replace(/ /g, '')) || F.find((x) => x.ticker && x.ticker === code)
+          || F.find((x) => x.vehicule.toLowerCase() === key)
           || F.find((x) => x.vehicule.toLowerCase().includes(key));
         if (!f || !(+m[2] > 0)) { miss.push(l); return; }
         const p = pos.find((x) => x.cik === String(f.cik)); if (p) p.montant += +m[2]; else pos.push({ cik: String(f.cik), montant: +m[2] }); ok += 1;

@@ -3,7 +3,7 @@
 // structure. Une date à venir est une date annoncée par le fonds, jamais une prévision.
 // Aussi : carte « Coming up for your holdings » dans l'onglet Portfolio (positions du navigateur, rien n'est envoyé) et
 // bloc « Calendar » sur chaque fiche. Données SEC seulement : chargé par la version interne et par la variante publique.
-// L'onglet est créé ici, sans toucher index.html (taille limitée) : bouton après « Portfolio », panneau après le sien.
+// L'onglet est créé ici, sans toucher index.html (taille limitée) : bouton et panneau après ceux des fiches (rubrique Funds).
 // Expose window.pcmCal : { portefeuille, fiche, lignes } ; lignes() sert aux tests (site/tests/affichage.js).
 (() => {
   const P = window.pcm;
@@ -104,8 +104,8 @@
 
   // ------------------------------------------------------------------ onglet
   const tablist = document.querySelector('.pcm-tabs');
-  const after = document.getElementById('tab-pf') || document.getElementById('tab-fi');
-  const pAfter = document.getElementById('panel-pf') || document.getElementById('panel-fi');
+  const after = document.getElementById('tab-fi');
+  const pAfter = document.getElementById('panel-fi');
   if (tablist && after && pAfter) {
     const btn = mk('button', null, 'Calendar');
     Object.assign(btn, { type: 'button', id: 'tab-ca', tabIndex: -1 });

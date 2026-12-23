@@ -191,6 +191,7 @@
     const out = mk('div', ''); el.append(out);
     el.append(methode());
 
+    let COM = false;    // dossier de comité affiché à la place des cartes (comite.js)
     const render = () => {
       out.replaceChildren();
       const rows = pos.map((p) => ({ ...p, f: byCik.get(String(p.cik)) })).filter((r) => r.f);
@@ -201,6 +202,7 @@
       const cur = ladder(rows, null, 8), str = ladder(rows, D, 8);
       const mgr = {}; rows.forEach((r) => { const g = r.f.gerant || r.f.vehicule; mgr[g] = (mgr[g] || 0) + r.montant; });
       const top = Object.entries(mgr).sort((a, b) => b[1] - a[1])[0];
+      if (COM && window.pcmCom) { out.append(window.pcmCom.dossier(rows, tot, { cur, str, D, render, fermer: () => { COM = false; render(); } })); return; }
 
       // tuiles
       const tiles = mk('div', 'pcm-tiles'); tiles.style.marginTop = 'var(--cds-gap-md)';
@@ -218,9 +220,12 @@
         tile('Back next quarter at the current pace', num(cur.pts[0]) ? `${P.f0(cur.pts[0])}%` : '—', 'of the portfolio, if every position is tendered in full'),
         tile('Largest manager', `${P.f0(100 * top[1] / tot)}%`, top[0]));
       out.append(tiles);
+      if (window.pcmCom) out.append(window.pcmCom.carte(() => { COM = true; render(); window.scrollTo(0, out.getBoundingClientRect().top + window.scrollY - 16); }));
 
       // politique du client : limites saisies par la banque (politique.js)
       if (window.pcmPol) out.append(window.pcmPol.section(rows, tot, { str, D, render }));
+      // revue des changements depuis la dernière revue enregistrée (revue.js)
+      if (window.pcmRev) out.append(window.pcmRev.section(rows, tot, { str, D, render }));
       // calendrier des positions : échéances de rachat, distributions, assemblées (calendrier.js)
       if (window.pcmCal) { const cc = window.pcmCal.portefeuille(rows); if (cc) out.append(cc); }
 
@@ -245,6 +250,9 @@
 
       // contributions à la performance et au risque, levier (performance.js)
       if (window.pcmPerf) out.append(window.pcmPerf.portefeuille(rows, tot, { share: (r) => { const p = window.pcmLiq.paye(r.f, 'cur', null, r.montant, 1); return p && p[0]; }, cur, str, D, render }));
+
+      // chevauchements par transparence : emprunteurs communs aux fonds de crédit (transparence.js)
+      if (window.pcmTr) { const tc = window.pcmTr.section(rows, tot); if (tc) out.append(tc); }
 
       // grille des dimensions
       const gc = mk('div', 'pcm-card'); gc.style.marginTop = 'var(--cds-gap-md)';
@@ -328,6 +336,8 @@
     p('Liquidity ladder: each quarter the holder tenders everything that is left; a vehicle pays the share of requests it paid at its latest round, or all of it if it pays in full, or nothing if redemptions are suspended. When a fund does not say whether it paid all requests, the result is shown as unknown. Results of interval funds come from half-yearly reports and can be several months old.');
     if (window.pcmPol) window.pcmPol.methode(p);
     window.pcmLiq.methode(p);
+    if (window.pcmTr) window.pcmTr.methode(p);
+    if (window.pcmRev) window.pcmRev.methode(p);
     if (window.pcmPerf) window.pcmPerf.methode(p);
     p('Sources: SEC filings only (10-Q and 10-K XBRL, N-PORT, N-CSR, SC TO-I/A, 424B3). This page is a reading aid for professional investors, not investment advice.');
     return c;

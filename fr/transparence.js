@@ -77,7 +77,10 @@
     const dates = [...new Set(X.lus.map((r) => X.syn.get(String(r.f.cik)).date))].sort();
     c.append(mk('p', 'pcm-note', `Schedules of investments as of ${dates.map(P.date).join(', ')}: they are at least one quarter old.`));
     const hors = X.credit.filter((r) => !X.lus.includes(r));
-    if (hors.length) { const n = mk('p', 'pcm-note', 'Not read line by line: '); hors.forEach((r, i) => { if (i) n.append(', '); n.append(nom(r.f.vehicule)); }); n.append(mk('span', '', '. Interval and tender funds file their holdings in monthly reports, not read here yet.')); c.append(n); }
+    const ecart = hors.filter((r) => X.syn.has(String(r.f.cik))), autres = hors.filter((r) => !X.syn.has(String(r.f.cik)));
+    const liste = (L, debut, fin) => { const n = mk('p', 'pcm-note', debut); L.forEach((r, i) => { if (i) n.append(', '); n.append(nom(r.f.vehicule)); }); n.append(mk('span', '', fin)); c.append(n); };
+    if (ecart.length) liste(ecart, 'Left out: ', '. Their latest schedule of investments does not add up to the total investments on their balance sheet; counting it would misstate their borrowers.');
+    if (autres.length) liste(autres, 'Not read line by line: ', '. Interval and tender funds file their holdings in monthly reports, not read here yet.');
     c.append(mk('p', 'pcm-note', 'Borrowers are matched by name, once legal forms are removed. A missed match understates the overlap; two companies with the same name overstate it: check the names as written in each filing. '
       + 'Each fund’s 25 largest lines and every borrower held by two funds or more are kept; smaller lines held by one fund alone are left out.'));
     return c;
@@ -86,7 +89,8 @@
   const methode = (p) => {
     p('Concentration by borrower: for each non-traded BDC, every line of its latest schedule of investments (XBRL of its 10-Q or 10-K), grouped by borrower: loans of every rank, delayed draws, equity and bonds. '
       + 'Each borrower is weighted by its fair value over the fund’s net assets on the same date. A fund with debt holds more than 100% of its net assets in investments, so a dollar placed in it carries more than a dollar of loans. '
-      + 'Your share of a borrower is the amount you hold in the fund times that weight, added up across your funds.');
+      + 'Your share of a borrower is the amount you hold in the fund times that weight, added up across your funds. '
+      + 'A schedule is used only if its lines add up, within 1%, to the total investments on the same balance sheet, once totals, cash, lines repeated from the affiliates table and the holdings of joint ventures already counted through the fund’s stake are set aside.');
   };
 
   window.pcmTr = { section, calcul, methode };
